@@ -1,38 +1,46 @@
 export const ACCENT_COLORS = [
-  { id: 'orange', label: 'Terracotta (Default)', dark: '16.36 51.89% 58.43%', value: '16.36 51.89% 58.43%', hover: '16 52% 52%', light: '16 42% 88%', foreground: '16 52% 31%' },
-  { id: 'blue', label: 'Ocean Blue', dark: '221 85% 75%', value: '221 83% 53%', hover: '221 83% 60%', light: '221 83% 92%', foreground: '221 68% 32%' },
-  { id: 'green', label: 'Emerald', dark: '142 60% 65%', value: '142 71% 45%', hover: '142 71% 50%', light: '142 71% 92%', foreground: '142 54% 24%' },
-  { id: 'violet', label: 'Royal Violet', dark: '262 85% 78%', value: '262 83% 58%', hover: '262 83% 65%', light: '262 83% 92%', foreground: '262 58% 33%' },
-  { id: 'rose', label: 'Rose Red', dark: '346 80% 75%', value: '346 87% 43%', hover: '346 87% 50%', light: '346 87% 92%', foreground: '346 62% 31%' },
+  { id: 'blue', label: 'Cobalt (Default)', dark: '215 100% 74%', value: '222 78% 47%', hover: '224 75% 40%', light: '218 100% 96%', foreground: '224 72% 35%' },
+  { id: 'orange', label: 'Terracotta', dark: '18 90% 74%', value: '16 58% 40%', hover: '16 58% 33%', light: '18 80% 95%', foreground: '16 52% 31%' },
+  { id: 'green', label: 'Emerald', dark: '161 66% 63%', value: '164 84% 26%', hover: '164 84% 21%', light: '160 65% 94%', foreground: '164 80% 20%' },
+  { id: 'violet', label: 'Royal Violet', dark: '262 90% 79%', value: '262 72% 49%', hover: '262 72% 40%', light: '262 83% 96%', foreground: '262 58% 33%' },
+  { id: 'rose', label: 'Rose Red', dark: '346 90% 76%', value: '346 80% 41%', hover: '346 80% 34%', light: '346 87% 96%', foreground: '346 62% 31%' },
 ];
 
 export const DARK_LEVELS = [
-  { id: 'standard', label: 'Standard Dark', bg: '60 3% 15%', card: '60 3% 13%', headerOpacity: 0.1 },
-  { id: 'deep', label: 'Deep Night', bg: '240 10% 3.9%', card: '240 10% 6%', headerOpacity: 0.12 },
-  { id: 'oled', label: 'OLED Black', bg: '0 0% 0%', card: '0 0% 5%', headerOpacity: 0.15 },
-  { id: 'midnight', label: 'Midnight Blue', bg: '222 47% 11%', card: '217 33% 17%', headerOpacity: 0.15 },
-  { id: 'forest', label: 'Forest Night', bg: '150 20% 8%', card: '150 15% 12%', headerOpacity: 0.15 },
-  { id: 'obsidian', label: 'Obsidian', bg: '240 5% 8%', card: '240 4% 12%', headerOpacity: 0.12 },
+  { id: 'standard', label: 'Charcoal (Default)', bg: '0 0% 6%', card: '0 0% 10%' },
+  { id: 'navy', label: 'Navy', bg: '222 38% 9%', card: '221 32% 14%' },
+  { id: 'deep', label: 'Deep Night', bg: '240 10% 3.9%', card: '240 10% 6%' },
+  { id: 'oled', label: 'OLED Black', bg: '0 0% 0%', card: '0 0% 5%' },
+  { id: 'midnight', label: 'Midnight Blue', bg: '222 47% 11%', card: '217 33% 17%' },
+  { id: 'forest', label: 'Forest Night', bg: '150 20% 8%', card: '150 15% 12%' },
+  { id: 'obsidian', label: 'Obsidian', bg: '240 5% 8%', card: '240 4% 12%' },
 ];
 
-// Keep initial paint, saved preferences, and live appearance changes consistent.
-export function applyAccentTheme(root: HTMLElement, accent: typeof ACCENT_COLORS[number], isDark: boolean) {
-  const primary = isDark ? accent.dark : accent.value;
-  const foreground = isDark || accent.id === 'orange' ? '220 20% 12%' : '0 0% 100%';
-  root.style.setProperty('--primary', primary);
-  root.style.setProperty('--primary-hover', !isDark && accent.id === 'orange' ? '16 48% 36%' : isDark ? accent.dark : accent.hover);
-  root.style.setProperty('--primary-action', !isDark && accent.id === 'orange' ? '16 48% 43%' : primary);
-  root.style.setProperty('--primary-action-foreground', isDark ? foreground : '0 0% 100%');
-  root.style.setProperty('--primary-foreground', foreground);
-  root.style.setProperty('--ring', isDark ? primary : accent.foreground);
-  root.style.setProperty('--sidebar-primary', primary);
-  root.style.setProperty('--sidebar-primary-foreground', foreground);
-  root.style.setProperty('--sidebar-ring', accent.dark);
-  if (isDark) {
+// Use the same palette before mount, after a mode switch and during personalization.
+export function applyTheme() {
+  const root = document.documentElement;
+  const dark = root.classList.contains('dark');
+  const accentId = localStorage.getItem('theme_accent');
+  const accent = ACCENT_COLORS.find(color => color.id === accentId) ?? ACCENT_COLORS[0];
+  const levelId = localStorage.getItem('theme_dark_level');
+  const level = DARK_LEVELS.find(item => item.id === levelId) ?? DARK_LEVELS[0];
+
+  root.dataset.sidebar = localStorage.getItem('theme_sidebar') === 'navy' ? 'navy' : 'theme';
+  root.style.setProperty('--primary', dark ? accent.dark : accent.value);
+  root.style.setProperty('--primary-hover', dark ? 'color-mix(in srgb, hsl(var(--primary)), white 15%)' : `hsl(${accent.hover})`);
+  root.style.setProperty('--accent-on-dark', accent.dark);
+  if (dark) {
+    root.style.setProperty('--background', level.bg);
+    root.style.setProperty('--card', level.card);
     root.style.removeProperty('--accent');
     root.style.removeProperty('--accent-foreground');
   } else {
+    root.style.removeProperty('--background');
+    root.style.removeProperty('--card');
     root.style.setProperty('--accent', accent.light);
     root.style.setProperty('--accent-foreground', accent.foreground);
   }
+
+  const background = getComputedStyle(root).getPropertyValue('--background').trim();
+  if (background) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', `hsl(${background})`);
 }

@@ -1,38 +1,100 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Activity, RefreshCw, CheckCircle2, AlertTriangle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, CircleHelp, CircleX, RefreshCw } from "lucide-react";
 import Breadcrumbs from "@/components/layout/Breadcrumbs";
-import { useSystemStatus, statusLabels } from "@/hooks/useSystemStatus";
+import PageHeader from "@/components/layout/PageHeader";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { useSystemStatus, statusLabels, type ServiceStatus } from "@/hooks/useSystemStatus";
 import { cn } from "@/lib/utils";
+
+const states = {
+  operational: { icon: CheckCircle2, tone: "bg-success/10 text-success", summary: "All checks passed" },
+  degraded: { icon: AlertTriangle, tone: "bg-warning/10 text-warning", summary: "Some requests failed" },
+  outage: { icon: CircleX, tone: "bg-destructive/10 text-destructive", summary: "Service outage" },
+  unknown: { icon: CircleHelp, tone: "bg-muted text-muted-foreground", summary: "Some checks are unavailable" },
+  checking: { icon: RefreshCw, tone: "bg-accent text-accent-foreground", summary: "Checking services" },
+} satisfies Record<ServiceStatus, { icon: typeof RefreshCw; tone: string; summary: string }>;
 
 export default function Status() {
   const { services, checking, checkServices, overallStatus, lastChecked } = useSystemStatus();
   const healthy = services.filter(service => service.status === "operational").length;
   const measured = services.flatMap(service => service.latency === null ? [] : [service.latency]);
+  const overall = states[overallStatus];
+
   return (
-    <div className="space-y-6 pb-10">
+    <div className="space-y-5">
       <Breadcrumbs items={[{ label: "Dashboard", to: "/" }, { label: "System Status" }]} />
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div><h1 className="text-3xl font-bold">System Status</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Current requests from your session. Checks refresh every minute.</p></div>
-        <div className="flex items-center gap-3"><Badge variant="outline" aria-live="polite">System {statusLabels[overallStatus]}</Badge>
-          <Button variant="outline" onClick={checkServices} disabled={checking}><RefreshCw className={cn("mr-2 h-4 w-4", checking && "animate-spin")} />Refresh</Button></div>
-      </div>
-      <div className="grid gap-4 md:grid-cols-3">
-        <Card><CardHeader><CardTitle className="text-sm">Successful checks</CardTitle></CardHeader><CardContent className="text-2xl font-semibold">{healthy}/{services.length}</CardContent></Card>
-        <Card><CardHeader><CardTitle className="text-sm">Slowest successful request</CardTitle></CardHeader><CardContent className="text-2xl font-semibold">{measured.length ? `${Math.max(...measured)} ms` : "Not measured"}</CardContent></Card>
-        <Card><CardHeader><CardTitle className="text-sm">Last checked</CardTitle></CardHeader><CardContent>{lastChecked ? lastChecked.toLocaleTimeString() : "Waiting for first check"}</CardContent></Card>
-      </div>
-      <Card><CardHeader><CardTitle className="flex items-center gap-2"><Activity className="h-5 w-5" />Service checks</CardTitle></CardHeader>
-        <CardContent className="divide-y">{services.map(service => <div key={service.id} className="flex items-center justify-between gap-4 py-5">
-          <div className="flex items-start gap-3"><service.icon className="mt-1 h-5 w-5 text-muted-foreground" /><div><h2 className="font-medium">{service.name}</h2><p className="text-sm text-muted-foreground">{service.description}</p><p className="mt-1 text-xs text-muted-foreground">{service.detail}</p></div></div>
-          <div className="shrink-0 text-right"><div className={cn("flex items-center gap-2 text-sm", service.status === "degraded" ? "text-amber-600" : service.status === "operational" ? "text-emerald-600" : "text-muted-foreground")}>
-            {service.status === "operational" ? <CheckCircle2 className="h-4 w-4" /> : service.status === "checking" ? <RefreshCw className="h-4 w-4 animate-spin" /> : <AlertTriangle className="h-4 w-4" />}
-            {statusLabels[service.status]}</div><p className="mt-1 text-xs text-muted-foreground">{service.latency === null ? "—" : `${service.latency} ms`}</p></div>
-        </div>)}</CardContent>
+      <PageHeader
+        className="page-intro"
+        title="System Status"
+        description="Connectivity checks for your current session refresh every minute."
+        actions={
+          <Button onClick={checkServices} disabled={checking}>
+            <RefreshCw aria-hidden className={cn(checking && "animate-spin")} />
+            Refresh
+          </Button>
+        }
+      />
+
+      <Card className="overflow-hidden">
+        <div role="status" className="flex items-center gap-3 p-4 sm:px-6">
+          <span className={cn("rounded-full p-2", overall.tone)}>
+            <overall.icon aria-hidden className={cn("h-5 w-5", overallStatus === "checking" && "animate-spin")} />
+          </span>
+          <h2 className="text-lg font-semibold">{overall.summary}</h2>
+        </div>
+        <dl className="status-metrics grid gap-4 border-t bg-muted/40 p-4 tabular-nums sm:px-6">
+          {[
+            ["Checks passed", lastChecked ? `${healthy} of ${services.length}` : "—"],
+            ["Slowest successful request", measured.length ? `${Math.max(...measured)} ms` : "—"],
+            ["Last checked", lastChecked?.toLocaleTimeString() ?? "—"],
+          ].map(([label, value]) => (
+            <div key={label} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 sm:block">
+              <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
+              <dd className="font-semibold sm:mt-1 sm:text-xl">{value}</dd>
+            </div>
+          ))}
+        </dl>
       </Card>
-      <p className="text-xs text-muted-foreground">This is a session connectivity check. Historical uptime, provider incidents, deployment health, and storage administration are not inferred from these requests.</p>
+
+      <Card>
+        <h2 className="border-b px-4 py-4 font-semibold sm:px-6">Service checks</h2>
+        <ul className="divide-y">
+          {services.map(service => {
+            const state = states[service.status];
+            return (
+              <li key={service.id} className="status-row grid items-center gap-3 p-4 sm:px-6 sm:py-5">
+                <div className="flex items-start gap-3">
+                  <span className="rounded-lg bg-muted p-2.5 text-muted-foreground">
+                    <service.icon aria-hidden className="h-5 w-5" />
+                  </span>
+                  <div>
+                    <h3 className="text-sm font-semibold tracking-normal">{service.name}</h3>
+                    <p className="mt-0.5 text-sm text-muted-foreground">{service.description}</p>
+                    {service.status !== "operational" && service.status !== "checking" && (
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        {lastChecked ? service.detail : "No result received. Refresh to try again."}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <div className="status-result flex items-center justify-between gap-3 pl-[3.25rem]">
+                  <span className="text-sm tabular-nums text-muted-foreground">
+                    <span className="sr-only">Response time </span>
+                    {service.latency === null ? "—" : `${service.latency} ms`}
+                  </span>
+                  <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold", state.tone)}>
+                    <state.icon aria-hidden className={cn("h-3.5 w-3.5", service.status === "checking" && "animate-spin")} />
+                    {statusLabels[service.status]}
+                  </span>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </Card>
+      <p className="text-xs leading-5 text-muted-foreground">
+        These checks cover this session only. They don’t measure historical uptime, provider incidents, deployment health or storage administration.
+      </p>
     </div>
   );
 }

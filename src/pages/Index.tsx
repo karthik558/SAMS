@@ -1013,14 +1013,14 @@ const Index = () => {
   return (
     <div className="min-w-0 space-y-6 md:space-y-8">
       {/* Hero Welcome Banner */}
-      <section className="page-intro-surface relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary/5 via-primary/10 to-background p-6 md:p-10 shadow-sm border border-primary/10">
+      <section className="page-intro">
         <div className="cq-hero relative z-10 flex flex-col gap-6">
           <div className="min-w-0 space-y-2">
             <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
                <Calendar className="h-4 w-4 shrink-0" />
                <span className="truncate">{new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
             </div>
-            <h1 className="cq-hero-title font-bold tracking-tight text-foreground">
+            <h1 className="heading-xl">
               {greeting}
             </h1>
             <p className="text-sm leading-6 text-muted-foreground max-w-2xl">
@@ -1034,7 +1034,6 @@ const Index = () => {
               aria-label="Scan QR"
               title="Scan QR"
               onClick={() => navigate(isDemoMode() ? "/demo/scan" : "/scan")}
-              className="bg-background/80 shadow-soft backdrop-blur hover:bg-background"
             >
               <ScanLine className="h-4 w-4 text-muted-foreground" />
             </Button>
@@ -1044,20 +1043,17 @@ const Index = () => {
               aria-label="Bulk Import"
               title="Bulk Import"
               onClick={() => handleQuickAction("Bulk Import")}
-              className="hidden bg-background/80 shadow-soft backdrop-blur hover:bg-background sm:inline-flex"
+              className="hidden sm:inline-flex"
             >
               <Upload className="h-4 w-4 text-muted-foreground" />
             </Button>
             <Button 
-              onClick={() => handleQuickAction("Add Asset")} 
-              size="reveal"
+              onClick={() => handleQuickAction("Add Asset")}
               aria-label="Add Asset"
               title="Add Asset"
             >
               <Plus />
-              <span className="button-reveal-label">
-                Add Asset
-              </span>
+              Add Asset
             </Button>
           </div>
         </div>
@@ -1378,7 +1374,7 @@ const Index = () => {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="cq-stats grid grid-cols-1 gap-3">
+          <div className="cq-actions grid grid-cols-1 gap-3">
             <Button
               variant="outline"
               className="h-auto w-full items-start justify-start gap-3.5 rounded-xl border-border/70 bg-background/60 p-4 text-left transition hover:-translate-y-0.5 hover:border-primary/40 hover:bg-muted/40 hover:shadow-md group"

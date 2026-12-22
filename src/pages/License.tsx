@@ -321,10 +321,10 @@ export default function LicensePage() {
       <div className="space-y-4 print:hidden">
         <Breadcrumbs items={[{ label: "Dashboard", to: "/" }, { label: "License" }]} />
         
-        <div className="page-intro-surface relative overflow-hidden rounded-3xl border bg-card px-8 py-10 shadow-sm sm:px-12 sm:py-12">
+        <div className="page-intro">
           <div className="relative z-10 flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
             <div className="max-w-3xl space-y-4">
-              <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+              <h1 className="heading-xl">
                 License Management
               </h1>
               <p className="text-lg text-muted-foreground">
@@ -332,7 +332,7 @@ export default function LicensePage() {
               </p>
             </div>
             <div className="flex gap-2">
-              <Button onClick={() => setAddOpen(true)} className="gap-2 shadow-md">
+              <Button onClick={() => setAddOpen(true)} className="gap-2">
                 <Plus className="h-4 w-4" />
                 Add Property
               </Button>

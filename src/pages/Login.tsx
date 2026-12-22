@@ -410,7 +410,7 @@ export default function Login() {
               <Button
                 type="submit"
                 disabled={loading}
-                className="h-11 w-full text-base font-medium transition-colors"
+                className="w-full"
               >
                 {loading ? "Signing in..." : "Sign in"}
               </Button>
@@ -429,7 +429,7 @@ export default function Login() {
               variant="outline"
               type="button"
               onClick={() => navigate("/scan")}
-              className="h-11 w-full border-muted bg-background hover:bg-muted/50"
+              className="w-full"
             >
               <QrCode className="mr-2 h-4 w-4" />
               Scan QR Code
@@ -484,7 +484,7 @@ export default function Login() {
                 </div>
                 <Button
                   type="submit"
-                  className="h-11 w-full rounded-xl bg-primary text-primary-foreground shadow-soft transition hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 disabled:opacity-60"
+                  className="w-full"
                   disabled={requestingCode}
                 >
                   {requestingCode ? "Sending…" : "Send security code"}
@@ -533,7 +533,7 @@ export default function Login() {
                 </div>
                 <Button
                   type="submit"
-                  className="h-11 w-full rounded-xl bg-primary text-primary-foreground shadow-soft transition hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 disabled:opacity-60"
+                  className="w-full"
                   disabled={otpLoading}
                 >
                   {otpLoading ? "Verifying…" : "Confirm identity"}
@@ -577,7 +577,7 @@ export default function Login() {
                 </div>
                 <Button
                   type="submit"
-                  className="h-11 w-full rounded-xl bg-primary text-primary-foreground shadow-soft transition hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 disabled:opacity-60"
+                  className="w-full"
                   disabled={passwordLoading}
                 >
                   {passwordLoading ? "Updating…" : "Save & continue"}

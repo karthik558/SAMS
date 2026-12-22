@@ -153,13 +153,11 @@ export default function Newsletter() {
     <div className="space-y-8 md:space-y-10">
       <Breadcrumbs items={[{ label: 'Dashboard', to: '/' }, { label: 'Newsletter' }]} />
 
-      <section className="page-intro-surface relative overflow-hidden rounded-2xl border border-border/60 bg-card/95 shadow-xl">
-        <div className="absolute inset-0 hidden dark:block bg-[radial-gradient(circle_at_top_left,hsl(var(--primary))/0.12,transparent_55%)]" />
-        <div className="absolute inset-0 hidden dark:block bg-[radial-gradient(circle_at_bottom_right,hsl(var(--muted))/0.35,transparent_60%)] opacity-80" />
-        <div className="relative z-10 flex flex-col gap-8 p-6 sm:p-10">
+      <section className="page-intro">
+        <div className="relative z-10 flex flex-col gap-6">
           <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
             <div className="max-w-2xl space-y-4">
-              <h1 className="text-3xl font-semibold tracking-tight text-foreground md:text-4xl">Status & Updates</h1>
+              <h1 className="heading-xl">Status & Updates</h1>
               <p className="text-sm text-muted-foreground md:text-base">
                 Keep your organization aligned with polished release notes, planned maintenance, and human stories from the field.
               </p>
@@ -170,7 +168,7 @@ export default function Newsletter() {
                   <p className="font-medium text-foreground">Ready to announce?</p>
                   <p>Draft, preview, and go live without leaving this page.</p>
                 </div>
-                <Button onClick={openCreate} size="lg" className="gap-2 rounded-xl px-5">
+                <Button onClick={openCreate} size="lg" className="gap-2">
                   <Megaphone className="h-5 w-5" />
                   Publish Update
                 </Button>

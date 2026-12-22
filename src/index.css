@@ -32,138 +32,89 @@
   background-color: hsl(var(--foreground) / 0.38);
 }
 
-/* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
-All colors MUST be HSL.
-*/
-
 @layer base {
   :root {
-    --background: 40 12% 87%;
-    --foreground: 222 18% 14%;
-
-    --card: 40 15% 92%;
-    --card-foreground: 222 18% 14%;
-
-    --popover: 40 15% 93%;
-    --popover-foreground: 222 18% 14%;
-
-  /* Brand: #cc7c5e (hsl ~ 16.36 51.89% 58.43%) */
-  --primary: 16.36 51.89% 58.43%;
-  --primary-foreground: 0 0% 100%;
-  --primary-hover: 16 48% 36%;
-  --primary-action: 16 48% 43%;
-  --primary-action-foreground: 0 0% 100%;
-
-    --secondary: 36 12% 84%;
-    --secondary-foreground: 222 14% 22%;
-
-    --muted: 36 12% 83%;
-    --muted-foreground: 220 10% 32%;
-
-  /* Accent uses a light tint of the brand for subtle backgrounds */
-  --accent: 16 52% 94%;
-  --accent-foreground: 16 52% 34%;
-
-    --destructive: 0 72% 51%;
+    --background: 0 0% 97%;
+    --foreground: 240 6% 12%;
+    --card: 0 0% 100%;
+    --card-foreground: var(--foreground);
+    --popover: var(--card);
+    --popover-foreground: var(--foreground);
+    --primary: 222 78% 47%;
+    --primary-foreground: 0 0% 100%;
+    --primary-hover: hsl(224 75% 40%);
+    --secondary: 240 5% 93%;
+    --secondary-foreground: 240 5% 23%;
+    --muted: 240 5% 95%;
+    --muted-foreground: 240 4% 38%;
+    --accent: 218 100% 96%;
+    --accent-foreground: 224 72% 35%;
+    --destructive: 354 73% 43%;
+    --success: 161 82% 24%;
+    --warning: 32 95% 30%;
     --destructive-foreground: 0 0% 100%;
-
-    --success: 142 76% 36%;
     --success-foreground: 0 0% 100%;
-
-    --warning: 38 92% 50%;
     --warning-foreground: 0 0% 100%;
-
-    --border: 32 11% 72%;
-    --input: 32 9% 62%;
-  /* Focus ring aligns with brand */
-  --ring: 16.36 51.89% 58.43%;
-
-  --chart-created: 217 91% 60%;
-  --chart-resolved: var(--success);
-  --chart-backlog: var(--warning);
-
-  /* Gradients updated to brand; second stop slightly lighter to simulate hover */
-  --gradient-primary: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary-hover)));
-  --gradient-secondary: linear-gradient(135deg, hsl(210 40% 96%), hsl(210 40% 98%));
-  --gradient-success: linear-gradient(135deg, hsl(142 76% 36%), hsl(142 76% 46%));
-    
-  --shadow-soft: 0 1px 1px hsl(222 18% 14% / 0.04), 0 8px 20px -14px hsl(222 18% 14% / 0.12);
-  --shadow-medium: 0 1px 2px hsl(222 18% 14% / 0.04), 0 16px 36px -18px hsl(222 18% 14% / 0.16);
-  --shadow-strong: 0 24px 60px -24px hsl(16 40% 28% / 0.28);
-
+    --border: 240 5% 88%;
+    --input: 240 5% 75%;
+    --ring: var(--primary);
+    --chart-created: var(--primary);
+    --chart-resolved: 165 74% 37%;
+    --chart-backlog: 36 90% 48%;
+    --gradient-primary: linear-gradient(135deg, hsl(var(--primary)), var(--primary-hover));
+    --gradient-secondary: linear-gradient(135deg, hsl(var(--secondary)), hsl(var(--card)));
+    --gradient-success: linear-gradient(135deg, hsl(var(--success)), hsl(var(--success) / 0.85));
+    --shadow-soft: 0 1px 3px hsl(240 6% 12% / 0.06);
+    --shadow-medium: 0 4px 14px -4px hsl(240 6% 12% / 0.13);
+    --shadow-strong: 0 16px 44px -12px hsl(240 6% 12% / 0.23);
     --radius: 0.5rem;
+    --sidebar-background: var(--card);
+    --sidebar-foreground: var(--foreground);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-accent: var(--muted);
+    --sidebar-accent-foreground: var(--sidebar-primary);
+    --sidebar-border: var(--border);
+    --sidebar-ring: var(--sidebar-primary);
+  }
 
-    --sidebar-background: 28 13% 19%;
-
-    --sidebar-foreground: 38 24% 93%;
-
-    --sidebar-primary: 16.36 51.89% 58.43%;
-
-    --sidebar-primary-foreground: 0 0% 100%;
-
-  /* Light mode sidebar hover/active background and text */
-  --sidebar-accent: 28 12% 28%;
-  --sidebar-accent-foreground: 38 30% 97%;
-
-    --sidebar-border: 28 12% 35%;
-
-  --sidebar-ring: 16.36 51.89% 58.43%;
+  :root[data-sidebar="navy"] {
+    --sidebar-background: 222 46% 13%;
+    --sidebar-foreground: 215 40% 94%;
+    --sidebar-primary: var(--accent-on-dark);
+    --sidebar-primary-foreground: 222 46% 12%;
+    --sidebar-accent: 220 37% 22%;
+    --sidebar-accent-foreground: var(--sidebar-primary);
+    --sidebar-border: 219 29% 28%;
+    --sidebar-ring: var(--sidebar-primary);
   }
 
   .dark {
-    --primary-action: var(--primary);
-    --primary-action-foreground: var(--primary-foreground);
-    /* Dark background: #262624 */
-    --background: 60 3% 15%;
-    --foreground: 210 40% 98%;
-
-  --card: 60 3% 13%;
-    --card-foreground: 210 40% 98%;
-
-  --popover: 60 3% 13%;
-    --popover-foreground: 210 40% 98%;
-
-    /* Keep brand accent for interactive elements in dark mode */
-    --primary: 16.36 51.89% 58.43%;
-    --primary-foreground: 0 0% 100%;
-  --primary-hover: 16 52% 62%;
-
-  /* Neutral, non-blue surfaces for subtle UI elements */
-  --secondary: 60 3% 22%;
-  --secondary-foreground: 210 40% 98%;
-
-  --muted: 60 3% 20%;
-  --muted-foreground: 0 0% 70%;
-
-  /* Neutral hover/background accent for dark mode (no blue cast) */
-  --accent: 60 3% 20%;
-  --accent-foreground: 210 40% 98%;
-
-    --destructive: 0 62.8% 60%;
-    --destructive-foreground: 210 40% 98%;
-
-  /* Stronger borders/inputs for clear separation & button visibility in dark mode */
-  --border: 60 3% 22%;
-  --input: 60 3% 24%;
-  --shadow-soft: 0 1px 1px hsl(0 0% 0% / 0.28);
-  --shadow-medium: 0 16px 40px -18px hsl(0 0% 0% / 0.55);
-  --shadow-strong: 0 28px 70px -24px hsl(0 0% 0% / 0.65);
-  --ring: 16.36 51.89% 58.43%;
-  --chart-created: 217 91% 70%;
-  --chart-resolved: var(--success);
-  --chart-backlog: var(--warning);
-  --sidebar-background: 60 3% 13%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-  --sidebar-primary: 16.36 51.89% 58.43%;
-  --sidebar-primary-foreground: 0 0% 100%;
-  --sidebar-accent: 60 3% 20%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-  --sidebar-border: 60 3% 24%;
-  --sidebar-ring: 16.36 51.89% 58.43%;
+    color-scheme: dark;
+    --background: 0 0% 6%;
+    --foreground: 0 0% 96%;
+    --card: 0 0% 10%;
+    --primary: 215 100% 74%;
+    --primary-foreground: 0 0% 8%;
+    --secondary: 0 0% 18%;
+    --secondary-foreground: var(--foreground);
+    --muted: 0 0% 15%;
+    --muted-foreground: 0 0% 72%;
+    --accent: 0 0% 20%;
+    --accent-foreground: var(--foreground);
+    --destructive: 355 98% 75%;
+    --success: 159 66% 60%;
+    --warning: 40 96% 66%;
+    --destructive-foreground: var(--primary-foreground);
+    --success-foreground: var(--primary-foreground);
+    --warning-foreground: var(--primary-foreground);
+    --border: 0 0% 21%;
+    --input: 0 0% 32%;
+    --shadow-soft: 0 1px 3px hsl(0 0% 0% / 0.18);
+    --shadow-medium: 0 6px 20px hsl(0 0% 0% / 0.25);
+    --shadow-strong: 0 16px 44px hsl(0 0% 0% / 0.42);
   }
-}
 
-@layer base {
   * {
     @apply border-border;
   }
@@ -173,15 +124,6 @@ All colors MUST be HSL.
     font-family: "Inter", "Avenir Next", "Segoe UI", sans-serif;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     letter-spacing: -0.011em;
-    background-image:
-      radial-gradient(900px 420px at 100% -8%, hsl(var(--primary) / 0.07), transparent 55%),
-      radial-gradient(720px 360px at -8% -4%, hsl(28 30% 70% / 0.08), transparent 50%);
-    background-attachment: fixed;
-  }
-
-  .dark body {
-    background-image:
-      radial-gradient(800px 380px at 100% -10%, hsl(var(--primary) / 0.1), transparent 55%);
   }
 
   h1, h2, h3 {
@@ -191,7 +133,7 @@ All colors MUST be HSL.
 
 @layer components {
   .surface-card {
-    @apply rounded-xl border border-border/70 bg-card shadow-soft;
+    @apply rounded-xl border border-border bg-card shadow-soft;
   }
 
   .surface-card-soft {
@@ -259,11 +201,7 @@ All colors MUST be HSL.
 }
 
 @layer components {
-  .page-intro { @apply relative overflow-hidden rounded-2xl border border-border/70 bg-card p-5 shadow-soft md:p-7; }
-  :root:not(.dark) :is(.page-intro, .page-intro-surface) {
-    @apply border-border bg-muted;
-    background-image: none;
-  }
+  .page-intro { @apply relative rounded-xl border bg-card p-4 shadow-soft sm:p-6; }
   .page-intro h1 + p { @apply mt-2 text-sm leading-6 text-muted-foreground; }
   .heading-xl { @apply text-2xl font-semibold tracking-tight md:text-3xl; }
   .eyebrow { @apply text-xs font-semibold uppercase tracking-[0.18em] text-primary; }
@@ -289,27 +227,20 @@ All colors MUST be HSL.
   }
 }
 
-@layer components {
-  .button-reveal-label {
-    max-width: 0;
-    overflow: hidden;
-    white-space: nowrap;
-    opacity: 0;
-    transition: max-width 300ms, opacity 300ms, margin-left 300ms;
-  }
-  .button-reveal:hover .button-reveal-label,
-  .button-reveal:focus-visible .button-reveal-label {
-    max-width: 100px;
-    margin-left: 0.5rem;
-    opacity: 1;
-  }
-}
-
 .cq-caption { display: none; }
-.cq-hero-title { font-size: 1.875rem; line-height: 2.25rem; }
 
-@container app (min-width: 560px) {
+@container app (min-width: 320px) and (max-width: 559px) {
+  .cq-stats .metric-icon { display: none; }
+  .cq-stats .cq-metric-value { font-size: 1.25rem; }
+}
+@container app (min-width: 320px) {
   .cq-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container app (min-width: 560px) {
+  .cq-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container app (min-width: 960px) {
+  .cq-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @container app (min-width: 860px) {
   .cq-hero { flex-direction: row; align-items: center; justify-content: space-between; }
@@ -318,8 +249,7 @@ All colors MUST be HSL.
   .cq-split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @container app (min-width: 1100px) {
-  .cq-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .cq-hero-title { font-size: 3rem; line-height: 1; }
+  .cq-actions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .cq-metric-value { font-size: 1.875rem; line-height: 2.25rem; }
 }
 @container app (min-width: 1200px) {
@@ -341,4 +271,10 @@ All colors MUST be HSL.
 
 @container app (min-width: 900px) {
   .cq-card-row { flex-direction: row; align-items: flex-start; justify-content: space-between; }
+}
+
+@container app (min-width: 620px) {
+  .status-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .status-row { grid-template-columns: minmax(0, 1fr) 15rem; }
+  .status-result { padding-left: 0; }
 }

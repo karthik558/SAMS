@@ -35,11 +35,11 @@ import { getUserSettings, upsertUserSettings } from "@/services/settings";
 import { getUserPreferences, peekCachedUserPreferences, upsertUserPreferences } from "@/services/userPreferences";
 import { refreshSoundPreference } from "@/lib/sound";
 import { changeOwnPassword } from "@/services/auth";
-import { Palette, Moon } from "lucide-react";
+import { useThemeToggle } from "@/hooks/use-theme-toggle";
 import PageHeader from "@/components/layout/PageHeader";
 // Audit controls have moved to the main Audit page
 import Breadcrumbs from "@/components/layout/Breadcrumbs";
-import { ACCENT_COLORS, DARK_LEVELS, applyAccentTheme } from "@/lib/theme-config";
+import { ACCENT_COLORS, DARK_LEVELS, applyTheme } from "@/lib/theme-config";
 
 export default function Settings() {
   const { toast } = useToast();
@@ -53,7 +53,7 @@ export default function Settings() {
       return null;
     }
   }, []);
-  const [darkMode, setDarkMode] = useState(false);
+  const { isDark: darkMode, toggleTheme } = useThemeToggle();
   const [notifications, setNotifications] = useState(true);
   const [emailNotifications, setEmailNotifications] = useState(true);
   // Personalization preferences
@@ -75,92 +75,18 @@ export default function Settings() {
   const [showHelpCenter, setShowHelpCenter] = useState(() => cachedPrefs?.show_help_center !== false);
 
   // Theme customization
-  const [accentColor, setAccentColor] = useState(() => localStorage.getItem('theme_accent') || 'orange');
+  const [accentColor, setAccentColor] = useState(() => localStorage.getItem('theme_accent') || ACCENT_COLORS[0].id);
   const [darkLevel, setDarkLevel] = useState(() => localStorage.getItem('theme_dark_level') || 'standard');
 
+  const [sidebarStyle, setSidebarStyle] = useState(() => localStorage.getItem('theme_sidebar') || 'theme');
   const [prefsLoaded, setPrefsLoaded] = useState(false);
 
-  // Apply theme changes
   useEffect(() => {
-    const root = document.documentElement;
-    const accent = ACCENT_COLORS.find(c => c.id === accentColor) || ACCENT_COLORS[0];
-
-    applyAccentTheme(root, accent, darkMode);
-
     localStorage.setItem('theme_accent', accentColor);
-  }, [accentColor, darkMode]);
-
-  useEffect(() => {
-    const root = document.documentElement;
-    const level = DARK_LEVELS.find(l => l.id === darkLevel) || DARK_LEVELS[0];
-    
-    // Only apply if in dark mode, but we set the variables on a special class or just override
-    // Since .dark class sets these variables, we need to override them with higher specificity or inline styles on body/root when dark
-    if (darkMode) {
-      root.style.setProperty('--background', level.bg);
-      root.style.setProperty('--card', level.card);
-      root.style.setProperty('--popover', level.card);
-      root.style.setProperty('--sidebar-background', level.card);
-
-      // Adjust dashboard card headers for dark mode depth
-      // @ts-ignore - headerOpacity is new
-      const opacity = level.headerOpacity || 0.1;
-      root.style.setProperty('--header-amc', `hsl(30 100% 50% / ${opacity})`);
-      root.style.setProperty('--header-food', `hsl(150 100% 50% / ${opacity})`);
-    } else {
-      root.style.removeProperty('--background');
-      root.style.removeProperty('--card');
-      root.style.removeProperty('--popover');
-
-      root.style.removeProperty('--sidebar-background');
-
-      // Light mode defaults
-      root.style.setProperty('--header-amc', 'hsl(33 100% 96%)'); // orange-50
-      root.style.setProperty('--header-food', 'hsl(150 100% 96%)'); // emerald-50
-    }
-
-    // Update theme-color meta tag to match background
-    const metaThemeColor = document.querySelector('meta[name="theme-color"]');
-    if (metaThemeColor) {
-      const bgValue = getComputedStyle(root).getPropertyValue('--background').trim();
-      metaThemeColor.setAttribute('content', `hsl(${bgValue})`);
-    }
-
     localStorage.setItem('theme_dark_level', darkLevel);
-  }, [darkLevel, darkMode]);
-
-  // Initialize dark mode from existing theme preference immediately (before async load)
-  useEffect(() => {
-    const syncDarkMode = () => {
-      const isDark = document.documentElement.classList.contains('dark');
-      setDarkMode(isDark);
-    };
-
-    // Sync immediately
-    syncDarkMode();
-
-    // Also listen for storage events (in case changed in another tab)
-    const handleStorage = (e: StorageEvent) => {
-      if (e.key === 'theme') {
-        syncDarkMode();
-      }
-    };
-    window.addEventListener('storage', handleStorage);
-
-    const observer = new MutationObserver((mutations) => {
-      mutations.forEach((mutation) => {
-        if (mutation.attributeName === 'class') {
-          syncDarkMode();
-        }
-      });
-    });
-
-    observer.observe(document.documentElement, { attributes: true });
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('storage', handleStorage);
-    };
-  }, []);
+    localStorage.setItem('theme_sidebar', sidebarStyle);
+    applyTheme();
+  }, [accentColor, darkLevel, sidebarStyle]);
 
   // Demo current user id (wire to auth user/app user as needed)
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
@@ -711,14 +637,8 @@ export default function Settings() {
                         <Switch
                           checked={darkMode}
                           disabled={autoTheme}
-                          onCheckedChange={(checked) => {
-                            setDarkMode(checked);
-                            if (checked) {
-                              document.documentElement.classList.add('dark');
-                            } else {
-                              document.documentElement.classList.remove('dark');
-                            }
-                          }}
+                          aria-label="Dark Mode"
+                          onCheckedChange={toggleTheme}
                         />
                       </div>
                       <div className="flex items-center justify-between">
@@ -731,7 +651,7 @@ export default function Settings() {
                   <Card>
                     <CardHeader className="pb-3">
                       <CardTitle className="text-base">Accent Color</CardTitle>
-                      <CardDescription>Primary brand color</CardDescription>
+                      <CardDescription>Buttons, SAMS logo and active navigation</CardDescription>
                     </CardHeader>
                     <CardContent>
                       <div className="flex flex-wrap gap-2">
@@ -742,18 +662,30 @@ export default function Settings() {
                             className={`group relative flex h-8 w-8 items-center justify-center rounded-full border-2 transition-all ${accentColor === color.id ? 'border-primary scale-110' : 'border-transparent hover:scale-105'
                               }`}
                             title={color.label}
+                            aria-label={color.label}
+                            aria-pressed={accentColor === color.id}
                           >
                             <span
                               className="h-6 w-6 rounded-full shadow-sm"
-                              style={{ backgroundColor: `hsl(${color.value})` }}
+                              style={{ backgroundColor: `hsl(${darkMode ? color.dark : color.value})` }}
                             />
                             {accentColor === color.id && (
-                              <span className="absolute inset-0 flex items-center justify-center text-white drop-shadow-md">
-                                <Palette className="h-3 w-3" />
+                              <span className="absolute inset-0 flex items-center justify-center text-primary-foreground">
+                                <CheckCircle2 className="h-4 w-4" />
                               </span>
                             )}
                           </button>
                         ))}
+                      </div>
+                      <div className="mt-4 space-y-2">
+                        <Label htmlFor="sidebar-style" className="text-xs text-muted-foreground">Sidebar style</Label>
+                        <Select value={sidebarStyle} onValueChange={setSidebarStyle}>
+                          <SelectTrigger id="sidebar-style" className="h-9"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="theme">Match theme</SelectItem>
+                            <SelectItem value="navy">Always navy</SelectItem>
+                          </SelectContent>
+                        </Select>
                       </div>
                     </CardContent>
                   </Card>
@@ -776,9 +708,9 @@ export default function Settings() {
                         </Select>
                       </div>
                       <div className="space-y-2">
-                        <Label className="text-xs text-muted-foreground">Dark Mode Depth</Label>
+                        <Label htmlFor="dark-depth" className="text-xs text-muted-foreground">Dark Mode Depth</Label>
                         <Select value={darkLevel} onValueChange={setDarkLevel} disabled={!darkMode}>
-                          <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                          <SelectTrigger id="dark-depth" className="h-9"><SelectValue /></SelectTrigger>
                           <SelectContent>
                             {DARK_LEVELS.map((level) => (
                               <SelectItem key={level.id} value={level.id}>{level.label}</SelectItem>

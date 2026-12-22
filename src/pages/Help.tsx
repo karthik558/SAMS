@@ -329,9 +329,9 @@ export default function Help() {
       <Breadcrumbs items={[{ label: "Dashboard", to: "/" }, { label: "Help Center" }]} />
 
       {/* Hero Section */}
-      <div className="page-intro-surface relative overflow-hidden rounded-3xl border bg-card px-8 py-12 shadow-sm sm:px-12 sm:py-16">
+      <div className="page-intro">
         <div className="relative z-10 max-w-3xl space-y-6">
-          <h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
+          <h1 className="heading-xl">
             How can we help you today?
           </h1>
           <p className="text-xl text-muted-foreground">
@@ -339,11 +339,11 @@ export default function Help() {
           </p>
           
           <div className="flex flex-wrap gap-3 pt-4">
-             <Button size="lg" onClick={() => startGuide("add-asset")} className="h-12 gap-2 rounded-full px-6 text-base transition-all">
+             <Button size="lg" onClick={() => startGuide("add-asset")}>
                 <PlayCircle className="h-5 w-5" />
                 Start “Add asset” tour
               </Button>
-              <Button variant="outline" size="lg" className="h-12 gap-2 rounded-full px-6 text-base" onClick={() => startGuide("command-palette")}>
+              <Button variant="outline" size="lg" onClick={() => startGuide("command-palette")}>
                 <Command className="h-4 w-4" />
                 Command palette
               </Button>

@@ -1232,9 +1232,9 @@ export default function Assets() {
                 visible={prefs.visibleCols}
                 onChange={prefs.setVisibleCols}
               />
-              <Button size="reveal" aria-label="Add Asset" onClick={() => setShowAddForm(true)} disabled={!access.can("assets", "create")}>
+              <Button aria-label="Add Asset" onClick={() => setShowAddForm(true)} disabled={!access.can("assets", "create")}>
                 <Plus />
-                <span className="button-reveal-label">Add Asset</span>
+                Add Asset
               </Button>
             </div>
           </div>
@@ -1305,7 +1305,7 @@ export default function Assets() {
               {/* Department multi-select filter */}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="w-full md:w-56 justify-between bg-background">
+                  <Button variant="outline" className="w-full md:w-56 justify-between">
                     <span>Departments{deptAll ? ' (All)' : (deptFilter.length ? ` (${deptFilter.length})` : '')}</span>
                     <ArrowUpDown className="ml-2 h-4 w-4 opacity-60" />
                   </Button>

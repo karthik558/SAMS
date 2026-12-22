@@ -26,8 +26,8 @@ export default function Breadcrumbs({ items }: { items: Crumb[] }) {
   };
 
   return (
-    <Breadcrumb className="mb-6">
-      <BreadcrumbList className="bg-muted/40 px-4 py-2 rounded-full border border-border/50 inline-flex">
+    <Breadcrumb className="mb-4">
+      <BreadcrumbList className="text-xs font-medium">
         {items.map((c, i) => {
           const isLast = i === items.length - 1;
           const isHome = i === 0 && (c.to === "/" || c.label.toLowerCase() === "dashboard");

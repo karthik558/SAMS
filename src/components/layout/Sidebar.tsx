@@ -79,14 +79,14 @@ type SidebarEntry = NavItem & {
 };
 
 const badgeToneClasses: Record<BadgeTone, string> = {
-  destructive: "border border-destructive/60 bg-destructive text-destructive-foreground shadow-sm dark:bg-destructive/80",
-  warning: "border border-warning/60 bg-warning text-warning-foreground shadow-sm dark:bg-warning/80",
-  primary: "border border-primary/50 bg-primary text-primary-foreground shadow-sm dark:bg-primary/80",
+  destructive: "border border-destructive/60 bg-destructive text-destructive-foreground shadow-sm",
+  warning: "border border-warning/60 bg-warning text-warning-foreground shadow-sm",
+  primary: "border border-primary/50 bg-primary text-primary-foreground shadow-sm",
   muted: "border border-border/60 bg-sidebar-accent text-sidebar-foreground shadow-sm dark:text-foreground",
 };
 
 const navLinkFocus = "focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sidebar-ring";
-const activeNavSurface = "border border-sidebar-foreground/40 bg-sidebar-accent shadow-xs dark:border-border/80 dark:bg-card dark:shadow-sm";
+const activeNavSurface = "bg-sidebar-primary/10 text-sidebar-primary font-semibold ring-1 ring-inset ring-sidebar-primary/15";
 
 const navGroupBlueprint: Array<{ key: string; title: string; items: string[] }> = [
   { key: "workspace", title: "Workspace", items: ["Dashboard", "Properties", "Assets", "Scan QR"] },
@@ -590,7 +590,7 @@ export function Sidebar({ className, isMobile, isTablet, initialCollapsed, onNav
         <div className="flex-1 overflow-y-auto px-3.5 py-4 space-y-5">
           {groupedNav.map((group) => (
             <div key={group.key} className="space-y-1.5">
-              <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-sidebar-foreground/80 dark:text-sidebar-foreground/50">
+              <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-sidebar-foreground/65">
                 {group.title}
               </p>
               <div className="space-y-1">
@@ -604,14 +604,14 @@ export function Sidebar({ className, isMobile, isTablet, initialCollapsed, onNav
                       "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all duration-200",
                       navLinkFocus,
                       entry.isActive
-                        ? cn(activeNavSurface, "text-sidebar-accent-foreground dark:text-foreground")
+                        ? activeNavSurface
                         : "text-sidebar-foreground hover:bg-sidebar-accent/50 dark:text-sidebar-foreground/75 dark:hover:text-sidebar-foreground"
                     )}
                   >
                     <span className={cn(
                       "flex h-8 w-8 items-center justify-center rounded-lg transition-colors shrink-0",
                       entry.isActive
-                        ? "bg-primary/10 text-sidebar-accent-foreground ring-1 ring-inset ring-primary/20 dark:text-primary"
+                        ? "bg-sidebar-primary/10 text-sidebar-primary"
                         : "bg-sidebar-accent/50 text-sidebar-foreground dark:text-sidebar-foreground/70"
                     )}>
                       <entry.icon className="h-4 w-4" strokeWidth={1.8} />
@@ -623,7 +623,7 @@ export function Sidebar({ className, isMobile, isTablet, initialCollapsed, onNav
                           <span
                             key={`${entry.name}-${badge.value}-${badge.tone}`}
                             className={cn(
-                              "inline-flex h-5 min-w-5 items-center justify-center rounded-md px-1.5 text-[10px] font-bold ring-1 ring-inset",
+                              "inline-flex h-5 min-w-5 items-center justify-center rounded-md px-1.5 text-[10px] font-bold",
                               badgeToneClasses[badge.tone]
                             )}
                           >
@@ -651,7 +651,7 @@ export function Sidebar({ className, isMobile, isTablet, initialCollapsed, onNav
                   overallStatus === 'degraded' ? "bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.5)]" : 
                   overallStatus === 'outage' ? "bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.5)]" : "bg-slate-400"
                 )} />
-                <span>System {statusLabels[overallStatus]}</span>
+                <span>{overallStatus === "unknown" ? "Checks unavailable" : `System ${statusLabels[overallStatus]}`}</span>
               </div>
               <ChevronRight className="h-3.5 w-3.5 text-sidebar-foreground/40" />
             </Link>
@@ -800,7 +800,7 @@ export function Sidebar({ className, isMobile, isTablet, initialCollapsed, onNav
                     "group/nav relative flex h-10 w-10 mx-auto items-center justify-center rounded-xl transition-all duration-200",
                     navLinkFocus,
                     entry.isActive
-                      ? cn(activeNavSurface, "text-sidebar-accent-foreground dark:text-primary")
+                      ? activeNavSurface
                       : "text-sidebar-foreground hover:bg-sidebar-accent/60 dark:text-sidebar-foreground/70 dark:hover:text-sidebar-foreground"
                   )}
                   onClick={onNavigate}
@@ -819,7 +819,7 @@ export function Sidebar({ className, isMobile, isTablet, initialCollapsed, onNav
             // Expanded View: Grouped list
             groupedNav.map((group) => (
               <div key={group.key} className="space-y-1">
-                <h4 className="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-wider text-sidebar-foreground/80 dark:text-sidebar-foreground/50">
+                <h4 className="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-wider text-sidebar-foreground/65">
                   {group.title}
                 </h4>
                 <div className="space-y-1">
@@ -832,7 +832,7 @@ export function Sidebar({ className, isMobile, isTablet, initialCollapsed, onNav
                         "group/nav flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all duration-200",
                         navLinkFocus,
                         entry.isActive
-                          ? cn(activeNavSurface, "text-sidebar-accent-foreground dark:text-foreground")
+                          ? activeNavSurface
                           : "text-sidebar-foreground hover:bg-sidebar-accent/50 dark:text-sidebar-foreground/75 dark:hover:text-sidebar-foreground"
                       )}
                       onClick={onNavigate}
@@ -840,7 +840,7 @@ export function Sidebar({ className, isMobile, isTablet, initialCollapsed, onNav
                       <entry.icon
                         className={cn(
                           "h-4 w-4 shrink-0 transition-colors",
-                          entry.isActive ? "text-sidebar-accent-foreground dark:text-primary" : "text-sidebar-foreground dark:text-sidebar-foreground/60 dark:group-hover/nav:text-sidebar-foreground"
+                          entry.isActive ? "text-sidebar-primary" : "text-sidebar-foreground dark:text-sidebar-foreground/60 dark:group-hover/nav:text-sidebar-foreground"
                         )}
                         strokeWidth={2}
                       />
@@ -850,10 +850,8 @@ export function Sidebar({ className, isMobile, isTablet, initialCollapsed, onNav
                           <span
                             key={`${entry.name}-${badge.value}-${badge.tone}`}
                             className={cn(
-                              "inline-flex h-5 min-w-5 items-center justify-center rounded-md px-1.5 text-[10px] font-bold ring-1 ring-inset",
-                              badge.tone === 'destructive' ? "bg-red-500/20 text-red-300 ring-red-500/20 dark:text-red-400" :
-                              badge.tone === 'warning' ? "bg-amber-500/20 text-amber-300 ring-amber-500/20 dark:text-amber-400" :
-                              "bg-sidebar-accent text-sidebar-foreground ring-sidebar-border"
+                              "inline-flex h-5 min-w-5 items-center justify-center rounded-md px-1.5 text-[10px] font-bold",
+                              badgeToneClasses[badge.tone]
                             )}
                           >
                             {badge.value}
@@ -935,7 +933,7 @@ export function Sidebar({ className, isMobile, isTablet, initialCollapsed, onNav
                       overallStatus === 'degraded' ? "bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.5)]" : 
                       overallStatus === 'outage' ? "bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.5)]" : "bg-slate-400"
                     )} />
-                    <span>System {statusLabels[overallStatus]}</span>
+                    <span>{overallStatus === "unknown" ? "Checks unavailable" : `System ${statusLabels[overallStatus]}`}</span>
                   </div>
                   <ChevronRight className="h-3.5 w-3.5 text-sidebar-foreground/40" />
                 </Link>

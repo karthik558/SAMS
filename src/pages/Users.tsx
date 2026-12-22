@@ -641,7 +641,6 @@ export default function Users() {
     <div className="space-y-6 sm:space-y-8">
       <Breadcrumbs items={[{ label: "Dashboard", to: "/" }, { label: "Users" }]} />
       <div className="page-intro">
-        <div className="absolute hidden dark:block -right-20 -top-20 h-64 w-64 rounded-full bg-gradient-to-l from-primary/5 to-transparent blur-3xl" />
         <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="heading-xl">People & Access</h1>
@@ -799,7 +798,7 @@ export default function Users() {
                             </div>
                             <Dialog open={newDeptModalOpen} onOpenChange={setNewDeptModalOpen}>
                               <DialogTrigger asChild>
-                                <Button variant="outline" size="icon" type="button" disabled={authRole !== 'admin'} className="shrink-0 bg-background">
+                                <Button variant="outline" size="icon" type="button" disabled={authRole !== 'admin'} className="shrink-0">
                                   <Plus className="h-4 w-4" />
                                 </Button>
                               </DialogTrigger>
@@ -874,7 +873,7 @@ export default function Users() {
                             </div>
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
-                                <Button variant="outline" className="justify-between w-full bg-background" disabled={authRole !== 'admin' || !!permView['all_properties']}>
+                                <Button variant="outline" className="justify-between w-full" disabled={authRole !== 'admin' || !!permView['all_properties']}>
                                   <span className="truncate text-left flex-1 min-w-0 text-sm">
                                     {!!permView['all_properties'] 
                                       ? "All properties selected" 
@@ -951,7 +950,7 @@ export default function Users() {
                             </div>
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
-                                <Button variant="outline" className="justify-between w-full bg-background" disabled={authRole !== 'admin' || !!permView['all_departments']}>
+                                <Button variant="outline" className="justify-between w-full" disabled={authRole !== 'admin' || !!permView['all_departments']}>
                                   <span className="truncate text-left flex-1 min-w-0 text-sm">
                                     {!!permView['all_departments']
                                       ? "All departments selected"
@@ -1020,7 +1019,7 @@ export default function Users() {
                               <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Final Approver</Label>
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                  <Button variant="outline" className="justify-between w-full bg-background" disabled={!(['manager','admin'].includes((role || '').toLowerCase()))}>
+                                  <Button variant="outline" className="justify-between w-full" disabled={!(['manager','admin'].includes((role || '').toLowerCase()))}>
                                     <span className="truncate text-left flex-1 min-w-0 text-sm">
                                       {approverPropertyIds.length > 0
                                         ? `${approverPropertyIds.length} properties`
@@ -1056,7 +1055,7 @@ export default function Users() {
                               <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Auditor Incharge</Label>
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                  <Button variant="outline" className="justify-between w-full bg-background">
+                                  <Button variant="outline" className="justify-between w-full">
                                     <span className="truncate text-left flex-1 min-w-0 text-sm">
                                       {inchargePropertyIds.length > 0
                                         ? `${inchargePropertyIds.length} properties`
@@ -1760,7 +1759,7 @@ export default function Users() {
                       </div>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="outline" className="justify-between w-full bg-background" disabled={authRole !== 'admin' || !!ePermView['all_properties']}>
+                          <Button variant="outline" className="justify-between w-full" disabled={authRole !== 'admin' || !!ePermView['all_properties']}>
                             <span className="truncate text-left flex-1 min-w-0 text-sm">
                               {!!ePermView['all_properties']
                                 ? "All properties selected"
@@ -1837,7 +1836,7 @@ export default function Users() {
                       </div>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="outline" className="justify-between w-full bg-background" disabled={authRole !== 'admin' || !!ePermView['all_departments']}>
+                          <Button variant="outline" className="justify-between w-full" disabled={authRole !== 'admin' || !!ePermView['all_departments']}>
                             <span className="truncate text-left flex-1 min-w-0 text-sm">
                               {!!ePermView['all_departments']
                                 ? "All departments selected"
@@ -1906,7 +1905,7 @@ export default function Users() {
                         <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Final Approver</Label>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="outline" className="justify-between w-full bg-background" disabled={!(['manager','admin'].includes((eRole || '').toLowerCase()))}>
+                            <Button variant="outline" className="justify-between w-full" disabled={!(['manager','admin'].includes((eRole || '').toLowerCase()))}>
                               <span className="truncate text-left flex-1 min-w-0 text-sm">
                                 {editApproverPropertyIds.length > 0
                                   ? `${editApproverPropertyIds.length} properties`
@@ -1942,7 +1941,7 @@ export default function Users() {
                         <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Auditor Incharge</Label>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="outline" className="justify-between w-full bg-background">
+                            <Button variant="outline" className="justify-between w-full">
                               <span className="truncate text-left flex-1 min-w-0 text-sm">
                                 {editInchargePropertyIds.length > 0
                                   ? `${editInchargePropertyIds.length} properties`
