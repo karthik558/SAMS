@@ -132,41 +132,45 @@ const App = () => (
     <TooltipProvider>
       <Toaster />
       <Sonner />
-      <ConnectionStatus />
   {/* SingleDeviceGuard removed */}
       <BrowserRouter>
         <ThemeInitializer />
         <ConfirmProvider>
         <Routes>
           <Route element={<StandalonePage />}>
-            <Route path="/login" element={<Login />} />
             <Route path="/site" element={<Website />} />
             {informationPages.map(page => (
               <Route key={page.path} path={page.path} element={<SiteInformation page={page} />} />
             ))}
-            <Route path="/demo/login" element={<DemoLogin />} />
+            <Route path="/400" element={<NotFound code={400} />} />
             <Route path="*" element={<NotFound />} />
           </Route>
-          {/* Demo isolated routes */}
-          <Route path="/demo/*" element={<DemoAppRouter />} />
-          <Route path="/assets/:id" element={<RequireAuth><RequireView page="assets" standalone><AssetDetails /></RequireView></RequireAuth>} />
-          <Route path="/demo/assets/:id" element={<RequireAuth><RequireView page="assets" standalone><AssetDetails /></RequireView></RequireAuth>} />
-          <Route element={<AppShell />}>
-            <Route path="/" element={<RequireView page="dashboard"><Index /></RequireView>} />
-            <Route path="/assets" element={<RequireView page="assets"><Assets /></RequireView>} />
-            <Route path="/properties" element={<RequireView page="properties"><Properties /></RequireView>} />
-            <Route path="/qr-codes" element={<RequireView page="qrcodes"><QRCodes /></RequireView>} />
-            <Route path="/scan" element={<RequireView page="scan"><Scan /></RequireView>} />
-            <Route path="/approvals" element={<RequireView page="approvals"><Approvals /></RequireView>} />
-            <Route path="/tickets" element={<RequireView page="tickets"><Tickets /></RequireView>} />
-            <Route path="/newsletter" element={<RequireView page="newsletter"><Newsletter /></RequireView>} />
-            <Route path="/help" element={<RequireView page="help"><Help /></RequireView>} />
-            <Route path="/reports" element={<RequireView page="reports"><Reports /></RequireView>} />
-            <Route path="/audit" element={<RequireView page="audit"><Audit /></RequireView>} />
-            <Route path="/users" element={<RequireView page="users"><Users /></RequireView>} />
-            <Route path="/settings" element={<RequireView page="settings"><Settings /></RequireView>} />
-            <Route path="/status" element={<RequireView page="status"><Status /></RequireView>} />
-            <Route path="/license" element={<RoleGate roles={['admin']}><LicensePage /></RoleGate>} />
+          <Route element={<><ConnectionStatus /><Outlet /></>}>
+            <Route element={<StandalonePage />}>
+              <Route path="/login" element={<Login />} />
+              <Route path="/demo/login" element={<DemoLogin />} />
+            </Route>
+            {/* Demo isolated routes */}
+            <Route path="/demo/*" element={<DemoAppRouter />} />
+            <Route path="/assets/:id" element={<RequireAuth><RequireView page="assets" standalone><AssetDetails /></RequireView></RequireAuth>} />
+            <Route path="/demo/assets/:id" element={<RequireAuth><RequireView page="assets" standalone><AssetDetails /></RequireView></RequireAuth>} />
+            <Route element={<AppShell />}>
+              <Route path="/" element={<RequireView page="dashboard"><Index /></RequireView>} />
+              <Route path="/assets" element={<RequireView page="assets"><Assets /></RequireView>} />
+              <Route path="/properties" element={<RequireView page="properties"><Properties /></RequireView>} />
+              <Route path="/qr-codes" element={<RequireView page="qrcodes"><QRCodes /></RequireView>} />
+              <Route path="/scan" element={<RequireView page="scan"><Scan /></RequireView>} />
+              <Route path="/approvals" element={<RequireView page="approvals"><Approvals /></RequireView>} />
+              <Route path="/tickets" element={<RequireView page="tickets"><Tickets /></RequireView>} />
+              <Route path="/newsletter" element={<RequireView page="newsletter"><Newsletter /></RequireView>} />
+              <Route path="/help" element={<RequireView page="help"><Help /></RequireView>} />
+              <Route path="/reports" element={<RequireView page="reports"><Reports /></RequireView>} />
+              <Route path="/audit" element={<RequireView page="audit"><Audit /></RequireView>} />
+              <Route path="/users" element={<RequireView page="users"><Users /></RequireView>} />
+              <Route path="/settings" element={<RequireView page="settings"><Settings /></RequireView>} />
+              <Route path="/status" element={<RequireView page="status"><Status /></RequireView>} />
+              <Route path="/license" element={<RoleGate roles={['admin']}><LicensePage /></RoleGate>} />
+            </Route>
           </Route>
         </Routes>
         </ConfirmProvider>

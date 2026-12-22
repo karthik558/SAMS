@@ -2,23 +2,32 @@ import { ArrowLeft } from "lucide-react";
 import { Helmet } from "react-helmet-async";
 import { Link } from "react-router-dom";
 import { SiteLayout } from "@/components/site/SiteLayout";
+import { Workstation } from "@/components/site/Workstation";
 import { Button } from "@/components/ui/button";
 import { isDemoMode } from "@/lib/demo";
 
-export default function NotFound() {
+export default function NotFound({ code = 404 }: { code?: 400 | 404 }) {
   const demo = isDemoMode();
+  const title = code === 400 ? "Invalid request" : "Page not found";
   const content = (
-    <section className="mx-auto max-w-xl px-5 py-20 text-center sm:py-28">
+    <section className="site-container grid items-center gap-8 py-12 sm:py-16 md:grid-cols-2 lg:gap-14 lg:py-24">
       <Helmet>
-        <title>Page not found | SAMS</title>
+        <title>{title} | SAMS</title>
         <meta name="robots" content="noindex" />
       </Helmet>
-      <p className="text-lg font-semibold text-primary">404</p>
-      <h1 className="site-heading mt-3">Page not found</h1>
-      <p className="site-copy mt-4">The link may be outdated or the address may be incorrect.</p>
-      <Button asChild className="mt-7">
-        <Link to={demo ? "/demo" : "/site"}><ArrowLeft /> {demo ? "Back to dashboard" : "Back to home"}</Link>
-      </Button>
+      <div>
+        <p className="eyebrow flex items-center gap-3"><span className="h-px w-8 bg-primary" /> Error {code}</p>
+        <h1 className="site-heading mt-4">{title}</h1>
+        <p className="site-copy mt-4 max-w-sm">
+          {code === 400
+            ? "SAMS couldn’t read this request. Check the address or open the original link again."
+            : "This page may have moved. Check the address or return to SAMS to find what you need."}
+        </p>
+        <Button asChild className="mt-7">
+          <Link to={demo ? "/demo" : "/site"}><ArrowLeft /> {demo ? "Back to dashboard" : "Back to home"}</Link>
+        </Button>
+      </div>
+      <div className="mx-auto w-full max-w-md"><Workstation error={code} /></div>
     </section>
   );
   return demo ? content : <SiteLayout>{content}</SiteLayout>;

@@ -1,6 +1,6 @@
 import { Helmet } from "react-helmet-async";
 import { SiteLayout } from "@/components/site/SiteLayout";
-import type { informationPages } from "@/components/site/InformationLinks";
+import { InformationLinks, type informationPages } from "@/components/site/InformationLinks";
 
 type Page = typeof informationPages[number];
 
@@ -37,23 +37,33 @@ export function SiteInformation({ page }: { page: Page }) {
     <SiteLayout>
       <Helmet>
         <title>{page.title} | SAMS</title>
-        <meta name="description" content={sections[page.path][0][1]} />
+        <meta name="description" content={page.summary} />
         <link rel="canonical" href={`https://samsproject.in${page.path}`} />
       </Helmet>
-      <article className="mx-auto max-w-3xl px-5 py-12 sm:px-8 sm:py-16">
-        <h1 className="site-heading mb-8">{page.title}</h1>
-        <div className="space-y-7 border-y py-8">
-          {sections[page.path].map(([heading, text]) => (
-            <section key={heading}>
-              <h2 className="text-lg font-semibold tracking-tight">{heading}</h2>
-              <p className="site-copy mt-2">{text}</p>
-            </section>
-          ))}
-        </div>
-        <p className="mt-6 text-sm text-muted-foreground">
-          Contact SAMS at <a href="mailto:karthik@samsproject.in" className="font-semibold text-primary hover:underline">karthik@samsproject.in</a>
-        </p>
-      </article>
+      <div className="site-container grid gap-8 py-8 sm:py-12 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-16 lg:py-16">
+        <aside className="self-start text-muted-foreground lg:sticky lg:top-28">
+          <p className="eyebrow mb-4 hidden pl-3 lg:block">Site information</p>
+          <InformationLinks sidebar />
+        </aside>
+        <article className="min-w-0 max-w-3xl">
+          <header className="relative isolate overflow-hidden rounded-2xl border bg-card p-6 sm:p-9">
+            <page.icon aria-hidden strokeWidth={1} className="absolute -bottom-10 -right-7 -z-10 size-48 -rotate-12 text-primary/[0.09] sm:size-56" />
+            <h1 className="site-heading">{page.title}</h1>
+            <p className="site-copy mt-4 max-w-lg sm:pr-10">{page.summary}</p>
+          </header>
+          <div className="mt-3 divide-y">
+            {sections[page.path].map(([heading, text], index) => (
+              <section key={heading} className="grid grid-cols-[auto_1fr] gap-4 py-7 sm:gap-7">
+                <span aria-hidden className="pt-1 font-mono text-sm font-medium text-primary">{String(index + 1).padStart(2, "0")}</span>
+                <div>
+                  <h2 className="text-xl font-semibold tracking-tight">{heading}</h2>
+                  <p className="site-copy mt-2">{text}</p>
+                </div>
+              </section>
+            ))}
+          </div>
+        </article>
+      </div>
     </SiteLayout>
   );
 }

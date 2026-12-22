@@ -1,4 +1,5 @@
-import { ArrowRight, ArrowUpRight, Package, QrCode, ClipboardCheck, Building2, Ticket, BarChart3, Check } from "lucide-react";
+import { ArrowRight, Package, ScanLine, ClipboardCheck, Building2, Ticket, BarChart3 } from "lucide-react";
+import { Workstation } from "@/components/site/Workstation";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
@@ -59,57 +60,56 @@ export default function Website() {
         <script type="application/ld+json">{JSON.stringify(structuredData)}</script>
       </Helmet>
 
-      <section id="overview" className="site-container py-16 sm:py-24 lg:py-28">
-        <div className="mx-auto max-w-3xl text-center">
-          <h1 className="text-balance text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl">
-            Asset management for your team
+      <section id="overview" className="site-container grid items-center gap-8 py-10 sm:py-14 md:grid-cols-2 lg:gap-10">
+        <div className="max-w-xl">
+          <p className="eyebrow flex items-center gap-3"><span className="h-px w-8 bg-primary" /> Asset management</p>
+          <h1 className="mt-5 text-balance text-4xl font-semibold leading-[1.08] tracking-[-0.04em] sm:text-5xl lg:text-6xl xl:text-[4.25rem]">
+            Know where every asset belongs.
           </h1>
-          <p className="site-copy mx-auto mt-5 max-w-xl text-balance sm:text-lg">
-            Track equipment across locations, scan QR labels and manage maintenance requests in one place.
+          <p className="site-copy mt-5 max-w-md sm:text-lg sm:leading-8">
+            Track equipment across locations, scan QR labels and follow repairs from the first ticket to the final check.
           </p>
-          <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
-            <Button asChild><Link to="/demo/login">Try the demo <ArrowRight /></Link></Button>
-            <Button asChild variant="outline"><Link to="/login">Sign in</Link></Button>
-          </div>
+          <Button asChild className="mt-7"><Link id="demo" to="/demo/login">Explore the demo <ArrowRight /></Link></Button>
         </div>
+        <div className="mx-auto w-full max-w-lg lg:max-w-none"><Workstation /></div>
       </section>
 
-      <section id="features" className="scroll-mt-20 border-y bg-card py-12 sm:py-16">
-        <div className="site-container">
-          <h2 className="mb-8 text-2xl font-semibold tracking-tight sm:text-3xl">Why SAMS</h2>
-          <div className="grid gap-8 md:grid-cols-3 md:gap-10">
-            {[
-              { n: "01", title: "A shared inventory", text: "Keep asset details, properties, and ownership together. Spend less time piecing information across spreadsheets." },
-              { n: "02", title: "On-site scanning", text: "Generate QR labels and scan assets on location. Bring the right record to your team when they need it." },
-              { n: "03", title: "Maintenance history", text: "Connect maintenance tickets, approvals, and audits. Keep every request visible from the first report to resolution." },
-            ].map(({ n, title, text }) => <div key={n} className="border-t pt-5"><p className="mb-3 font-mono text-xs text-muted-foreground">{n}</p><h3 className="text-xl font-semibold tracking-tight">{title}</h3><p className="site-copy mt-3 text-sm">{text}</p></div>)}
-          </div>
-        </div>
-      </section>
-
-      <section id="modules" className="site-container scroll-mt-20 py-16 sm:py-24">
-        <p className="eyebrow mb-3">One connected platform</p>
-        <div className="mb-10 flex flex-col justify-between gap-5 sm:flex-row sm:items-end"><h2 className="site-heading">A place for every<br />part of the process.</h2><a href="#demo" className="inline-flex items-center gap-2 text-sm font-medium text-primary">See it in action <ArrowUpRight className="h-4 w-4" /></a></div>
-        <div className="grid gap-px overflow-hidden rounded-2xl border bg-border sm:grid-cols-2 lg:grid-cols-3">
+      <section id="features" className="scroll-mt-20 border-y bg-card">
+        <div className="site-container grid divide-y py-6 md:grid-cols-3 md:divide-x md:divide-y-0 md:py-12">
           {[
-            { icon: Package, title: "Asset registry", text: "Organize asset records, manage bulk imports, and keep lifecycle details in view." },
-            { icon: Building2, title: "Properties & locations", text: "Structure your inventory around the places and departments that use it." },
-            { icon: QrCode, title: "QR labels & scanning", text: "Create, download, and print labels that connect directly to asset records." },
-            { icon: ClipboardCheck, title: "Audits & approvals", text: "Coordinate verification and review asset changes with role-based workflows." },
-            { icon: Ticket, title: "Maintenance & tickets", text: "Capture issues, assign work, and follow requests through to completion." },
-            { icon: BarChart3, title: "Reports & insights", text: "Understand asset distribution and export the information your team needs." },
-          ].map(({ icon: Icon, title, text }) => <div key={title} className="bg-card p-7 sm:p-8"><Icon className="mb-6 h-6 w-6 text-primary" strokeWidth={1.5} /><h3 className="text-base font-semibold">{title}</h3><p className="mt-3 text-sm leading-6 text-muted-foreground">{text}</p></div>)}
+            { icon: Package, title: "Register equipment", text: "Add one item or import a spreadsheet with serial numbers, locations and owners." },
+            { icon: ScanLine, title: "Scan on site", text: "Print a QR label. Scan it with a phone to check the record or open a service ticket." },
+            { icon: ClipboardCheck, title: "Verify inventory", text: "Compare records with what’s on site and flag differences for review." },
+          ].map(({ icon: Icon, title, text }) => (
+            <div key={title} className="py-6 md:px-7 md:py-0 md:first:pl-0 md:last:pr-0 lg:px-10">
+              <Icon className="mb-4 size-7 text-primary" strokeWidth={1.6} />
+              <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">{text}</p>
+            </div>
+          ))}
         </div>
       </section>
 
-      <section id="demo" className="site-container scroll-mt-20 pb-16 sm:pb-24">
-        <div className="grid gap-10 rounded-3xl border border-primary/20 bg-primary/[0.06] p-7 sm:p-12 lg:grid-cols-[1.2fr,1fr] lg:gap-20">
-          <div><p className="eyebrow mb-4">Take a look around</p><h2 className="site-heading">Meet your next<br />everyday workspace.</h2><p className="site-copy mt-5 max-w-md">Explore SAMS with sample data in a separate demo environment. Your first look is just a sign-in away.</p><div className="mt-6 flex items-center gap-2 text-sm text-muted-foreground"><Check className="h-4 w-4 text-primary" /> Prefilled credentials. No setup needed.</div></div>
-          <div className="self-center rounded-2xl border bg-card p-6 shadow-soft"><h3 className="font-semibold">Your demo access</h3><dl className="my-5 divide-y rounded-lg border bg-background px-4 text-sm"><div className="flex flex-wrap justify-between gap-2 py-3"><dt className="text-muted-foreground">Email</dt><dd className="font-mono">demo@demo.com</dd></div><div className="flex flex-wrap justify-between gap-2 py-3"><dt className="text-muted-foreground">Password</dt><dd className="font-mono">demo@123</dd></div></dl><Button asChild className="w-full" size="lg"><Link to="/demo/login">Enter the demo <ArrowRight /></Link></Button></div>
+      <section id="modules" className="site-container grid scroll-mt-20 gap-8 py-14 md:grid-cols-[2fr_3fr] md:gap-16 md:py-20">
+        <div>
+          <p className="eyebrow mb-4">Platform</p>
+          <h2 className="site-heading">One record across teams</h2>
+          <p className="site-copy mt-4 max-w-sm">Facilities, support and finance can work from the same asset history.</p>
         </div>
+        <dl className="divide-y border-y">
+          {[
+            { icon: Building2, title: "Properties and departments", text: "Assign equipment to a location and control who can update it." },
+            { icon: Ticket, title: "Maintenance and approvals", text: "Track repairs and review changes before they reach the catalogue." },
+            { icon: BarChart3, title: "Reports and exports", text: "Filter by property, status or date to prepare an inventory report." },
+          ].map(({icon: Icon, title, text}) => (
+            <div key={title} className="relative py-5 pl-10">
+              <Icon className="absolute left-0 top-6 size-5 text-muted-foreground" />
+              <dt className="font-semibold">{title}</dt>
+              <dd className="mt-1 text-sm leading-6 text-muted-foreground">{text}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
-
-      <section id="support" className="scroll-mt-20 border-t bg-card py-12 sm:py-16"><div className="site-container grid gap-8 md:grid-cols-2"><div><p className="eyebrow mb-3">Built in the open</p><h2 className="text-2xl font-semibold tracking-tight">Your operations. Your way.</h2><p className="site-copy mt-4 max-w-lg text-sm">SAMS is an open-source project. Explore the code, share feedback, or help shape what comes next on <a href="https://github.com/karthik558/SAMS" className="text-primary underline underline-offset-4">GitHub</a>.</p></div><div className="md:border-l md:pl-10"><h3 className="font-semibold">A little help getting started?</h3><p className="site-copy mt-3 text-sm">Get in touch for a walkthrough or implementation planning.</p><a href="mailto:karthik@samsproject.in" className="mt-5 inline-flex items-center gap-2 text-sm font-medium text-primary">karthik@samsproject.in <ArrowUpRight className="h-4 w-4" /></a></div></div></section>
     </SiteLayout>
   );
 }
