@@ -1,3 +1,4 @@
+import { EditorPage } from "@/components/layout/EditorPage";
 import { useEffect, useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { listProperties, createProperty as sbCreateProperty, type Property } from '@/services/properties';
@@ -316,6 +317,102 @@ export default function LicensePage() {
     );
   }
 
+  if (addOpen) return (
+    <EditorPage title="Add New Property" description="Create a property and assign its initial license." onClose={() => setAddOpen(false)}>
+      <Card className="grid gap-5 p-4 sm:p-6">
+        <div className="grid sm:grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <Label>Property ID</Label>
+            <Input
+              placeholder="Auto-generated"
+              value={newForm.id}
+              onChange={(e) => setNewForm(prev => ({ ...prev, id: e.target.value }))}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label>Type</Label>
+            <Select value={newForm.type} onValueChange={(v) => setNewForm(prev => ({ ...prev, type: v }))}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Office">Office</SelectItem>
+                <SelectItem value="Storage">Storage</SelectItem>
+                <SelectItem value="Manufacturing">Manufacturing</SelectItem>
+                <SelectItem value="Site Office">Site Office</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <Label>Property Name</Label>
+          <Input
+            placeholder="e.g. Head Office"
+            value={newForm.name}
+            onChange={(e) => setNewForm(prev => ({ ...prev, name: e.target.value }))}
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label>Address</Label>
+          <Input
+            placeholder="Optional address"
+            value={newForm.address}
+            onChange={(e) => setNewForm(prev => ({ ...prev, address: e.target.value }))}
+          />
+        </div>
+
+        <div className="rounded-lg border p-4 space-y-4 bg-muted/30">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="h-4 w-4 text-primary" />
+            <span className="text-sm font-medium">Initial License</span>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label className="text-xs">Plan</Label>
+              <Select
+                value={newPlan}
+                onValueChange={(v) => {
+                  const p = v as LicensePlan | 'none';
+                  setNewPlan(p);
+                  if (p !== 'business' && p !== 'none') setNewLimit('0');
+                }}
+              >
+                <SelectTrigger className="h-9">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">None</SelectItem>
+                  <SelectItem value="free">Free</SelectItem>
+                  <SelectItem value="standard">Standard</SelectItem>
+                  <SelectItem value="pro">Pro</SelectItem>
+                  <SelectItem value="business">Business</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label className="text-xs">Limit</Label>
+              <Input
+                className="h-9"
+                value={newLimit}
+                onChange={(e) => setNewLimit(e.target.value.replace(/[^0-9]/g, ''))}
+                disabled={newPlan !== 'business' && newPlan !== 'none'}
+                placeholder="0 = unlimited"
+              />
+            </div>
+          </div>
+        </div>
+      </Card>
+      <footer className="modal-footer">
+        <Button variant="outline" onClick={() => setAddOpen(false)}>Cancel</Button>
+        <Button onClick={handleCreateProperty} disabled={adding}>
+          {adding ? "Creating..." : "Create Property"}
+        </Button>
+      </footer>
+    </EditorPage>
+  );
+
   return (
     <div className="space-y-8 pb-10">
       <div className="space-y-4 print:hidden">
@@ -540,106 +637,6 @@ export default function LicensePage() {
         </DialogContent>
       </Dialog>
 
-      {/* Add Property Dialog */}
-      <Dialog open={addOpen} onOpenChange={setAddOpen}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Add New Property</DialogTitle>
-            <DialogDescription>Create a property and assign an initial license.</DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-4 py-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Property ID</Label>
-                <Input 
-                  placeholder="Auto-generated" 
-                  value={newForm.id} 
-                  onChange={(e) => setNewForm(prev => ({ ...prev, id: e.target.value }))} 
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Type</Label>
-                <Select value={newForm.type} onValueChange={(v) => setNewForm(prev => ({ ...prev, type: v }))}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Office">Office</SelectItem>
-                    <SelectItem value="Storage">Storage</SelectItem>
-                    <SelectItem value="Manufacturing">Manufacturing</SelectItem>
-                    <SelectItem value="Site Office">Site Office</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            
-            <div className="space-y-2">
-              <Label>Property Name</Label>
-              <Input 
-                placeholder="e.g. Head Office" 
-                value={newForm.name} 
-                onChange={(e) => setNewForm(prev => ({ ...prev, name: e.target.value }))} 
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label>Address</Label>
-              <Input 
-                placeholder="Optional address" 
-                value={newForm.address} 
-                onChange={(e) => setNewForm(prev => ({ ...prev, address: e.target.value }))} 
-              />
-            </div>
-
-            <div className="rounded-lg border p-4 space-y-4 bg-muted/30">
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-primary" />
-                <span className="text-sm font-medium">Initial License</span>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label className="text-xs">Plan</Label>
-                  <Select 
-                    value={newPlan} 
-                    onValueChange={(v) => {
-                      const p = v as LicensePlan | 'none';
-                      setNewPlan(p);
-                      if (p !== 'business' && p !== 'none') setNewLimit('0');
-                    }}
-                  >
-                    <SelectTrigger className="h-9">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">None</SelectItem>
-                      <SelectItem value="free">Free</SelectItem>
-                      <SelectItem value="standard">Standard</SelectItem>
-                      <SelectItem value="pro">Pro</SelectItem>
-                      <SelectItem value="business">Business</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-xs">Limit</Label>
-                  <Input 
-                    className="h-9"
-                    value={newLimit}
-                    onChange={(e) => setNewLimit(e.target.value.replace(/[^0-9]/g, ''))}
-                    disabled={newPlan !== 'business' && newPlan !== 'none'}
-                    placeholder="0 = unlimited"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setAddOpen(false)}>Cancel</Button>
-            <Button onClick={handleCreateProperty} disabled={adding}>
-              {adding ? "Creating..." : "Create Property"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

@@ -40,15 +40,15 @@
     --card-foreground: var(--foreground);
     --popover: var(--card);
     --popover-foreground: var(--foreground);
-    --primary: 222 78% 47%;
+    --primary: 16 58% 40%;
     --primary-foreground: 0 0% 100%;
-    --primary-hover: hsl(224 75% 40%);
+    --primary-hover: hsl(16 58% 33%);
     --secondary: 240 5% 93%;
     --secondary-foreground: 240 5% 23%;
     --muted: 240 5% 95%;
     --muted-foreground: 240 4% 38%;
-    --accent: 218 100% 96%;
-    --accent-foreground: 224 72% 35%;
+    --accent: 18 80% 95%;
+    --accent-foreground: 16 52% 31%;
     --destructive: 354 73% 43%;
     --success: 161 82% 24%;
     --warning: 32 95% 30%;
@@ -94,7 +94,7 @@
     --background: 0 0% 6%;
     --foreground: 0 0% 96%;
     --card: 0 0% 10%;
-    --primary: 215 100% 74%;
+    --primary: 18 90% 74%;
     --primary-foreground: 0 0% 8%;
     --secondary: 0 0% 18%;
     --secondary-foreground: var(--foreground);
@@ -303,4 +303,19 @@
 }
 @container app (min-width: 1150px) {
   .asset-dates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@container app (min-width: 480px) {
+  .inventory-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .inventory-filters > :first-child { grid-column: span 2; }
+}
+@container app (min-width: 900px) {
+  .inventory-filters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+.asset-catalogue :is(th, td) { padding-inline: 0.75rem; }
+@container app (max-width: 1079px) {
+  .asset-catalogue :is(th, td) { padding-inline: 0.375rem; }
+  .asset-catalogue :is(th, td):first-child { padding-left: 0.75rem; }
+  .asset-catalogue :is(th, td):last-child { padding-right: 0.75rem; }
 }

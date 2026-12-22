@@ -51,23 +51,24 @@ export async function composeQrWithLabel(qrDataUrl: string, opts: {
 
   // Top caption
   ctx.fillStyle = textColor;
-  ctx.font = '500 12px ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica Neue, Arial';
+  ctx.font = '600 13px ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica Neue, Arial';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
   const topY = padding;
-  if (topText) ctx.fillText(topText, width / 2, topY);
+  if (topText) ctx.fillText(topText, width / 2, topY, width - 2 * padding);
 
   // Draw QR in center
   const img = await loadImage(qrDataUrl);
   const qrX = (width - qrSize) / 2;
   const qrY = padding + topHeight + topGap; 
+  ctx.imageSmoothingEnabled = false;
   ctx.drawImage(img, qrX, qrY, qrSize, qrSize);
 
   // Bottom asset id (small)
   if (!hideBottomText) {
-    ctx.font = '600 12px ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica Neue, Arial';
+    ctx.font = '700 13px ui-monospace, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica Neue, Arial';
     ctx.textBaseline = 'alphabetic';
-    ctx.fillText(assetId, width / 2, qrY + qrSize + bottomGap + 10); // 10 is approx text height baseline adjustment
+    ctx.fillText(assetId, width / 2, qrY + qrSize + bottomGap + 10, width - 2 * padding); // 10 is approx text height baseline adjustment
   }
 
   return canvas.toDataURL('image/png');
@@ -88,6 +89,7 @@ export async function generateQrPng(opts: {
   assetName?: string;
   property?: string;
   topText?: string;
+  showCode?: boolean;
   urlBase?: string; // optional override for base URL
 }): Promise<string> {
   const base = (import.meta as any)?.env?.VITE_PUBLIC_BASE_URL || 'https://samsproject.in';
@@ -96,9 +98,9 @@ export async function generateQrPng(opts: {
 
   const rawQrDataUrl = await QRCode.toDataURL(qrLink, {
     width: 512,
-    margin: 2,
+    margin: 4,
     color: { dark: '#000000', light: '#FFFFFF' },
-    errorCorrectionLevel: 'M',
+    errorCorrectionLevel: 'H',
   });
 
   const topText = opts.topText || '';
@@ -106,7 +108,7 @@ export async function generateQrPng(opts: {
   return composeQrWithLabel(rawQrDataUrl, {
     assetId: opts.assetId,
     topText,
-    hideBottomText: true,
+    hideBottomText: !opts.showCode,
   });
 }
 

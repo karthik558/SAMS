@@ -24,6 +24,8 @@ import DemoLogin from "./pages/demo/DemoLogin";
 import DemoAppRouter from "./pages/demo/DemoApp";
 import AssetDetails from "./pages/AssetDetails";
 import Scan from "./pages/Scan";
+import { SiteInformation } from "./pages/SiteInformation";
+import { informationPages } from "./components/site/InformationLinks";
 import Website from "./pages/Website";
 import Newsletter from "./pages/Newsletter";
 import Status from "@/pages/Status";
@@ -131,14 +133,17 @@ const App = () => (
       <Toaster />
       <Sonner />
       <ConnectionStatus />
-      <ThemeInitializer />
   {/* SingleDeviceGuard removed */}
       <BrowserRouter>
+        <ThemeInitializer />
         <ConfirmProvider>
         <Routes>
           <Route element={<StandalonePage />}>
             <Route path="/login" element={<Login />} />
             <Route path="/site" element={<Website />} />
+            {informationPages.map(page => (
+              <Route key={page.path} path={page.path} element={<SiteInformation page={page} />} />
+            ))}
             <Route path="/demo/login" element={<DemoLogin />} />
             <Route path="*" element={<NotFound />} />
           </Route>

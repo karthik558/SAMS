@@ -1,3 +1,4 @@
+import { EditorPage } from "@/components/layout/EditorPage";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useEffect, useMemo, useState, useCallback, Fragment } from "react";
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -10,7 +11,7 @@ import { EmptyState, ErrorState } from "@/components/common/EmptyState";
 import { FilterChips, type FilterChip } from "@/components/common/FilterChips";
 import { useConfirm } from "@/components/common/ConfirmDialog";
 import { downloadCsv, downloadSimplePdf, printRows } from "@/lib/tableExport";
-import { BulkImportModal } from "@/components/assets/BulkImportModal";
+import { BulkImportPage } from "@/components/assets/BulkImportPage";
 import { QRCodeGenerator } from "@/components/qr/QRCodeGenerator";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -74,7 +75,7 @@ import { getAccessiblePropertyIdsForCurrentUser } from "@/services/userAccess";
 import { listItemTypes } from "@/services/itemTypes";
 import { createQRCode, updateQRCode, type QRCode as SbQRCode } from "@/services/qrcodes";
 import { submitApproval, listApprovals, type ApprovalRequest } from "@/services/approvals";
-import RequestEditModal from "@/components/assets/RequestEditModal";
+import RequestEditPage from "@/components/assets/RequestEditPage";
 import { listFinalApproverPropsForUser } from "@/services/finalApprover";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { composeQrWithLabel, composeQrGridSheet, composeQrA4Sheet, LABEL_PRESETS, printImagesAsLabels } from "@/lib/qr";
@@ -198,7 +199,6 @@ export default function Assets() {
   const [labelCustomHeight, setLabelCustomHeight] = useState<string>('6');
   const [labelUnits, setLabelUnits] = useState<'in' | 'mm'>('in');
   const [approvalsByAsset, setApprovalsByAsset] = useState<Record<string, ApprovalRequest | undefined>>({});
-  const [requestEditOpen, setRequestEditOpen] = useState(false);
   const [requestEditAsset, setRequestEditAsset] = useState<any | null>(null);
   const [approverPropIds, setApproverPropIds] = useState<Set<string>>(new Set());
   const [range, setRange] = useState<DateRange | undefined>(() => {
@@ -346,11 +346,7 @@ export default function Assets() {
   }, [visiblePropertyOptions]);
 
   useEffect(() => {
-    if (!showAssetForm) {
-      setFormDirty(false);
-      return;
-    }
-    document.getElementById("app-main")?.scrollTo({ top: 0, behavior: "instant" });
+    if (!showAssetForm) setFormDirty(false);
   }, [showAssetForm]);
 
   useEffect(() => {
@@ -1186,79 +1182,95 @@ export default function Assets() {
           }}
         />
 
-        <Dialog open={Boolean(qrAsset)} onOpenChange={(open) => { if (!open) setQrAsset(null); }}>
-          <DialogContent className="sm:max-w-[600px]">
-            <DialogHeader>
-              <DialogTitle>Generate QR Code</DialogTitle>
-              <DialogDescription>
-                Generate a QR code for {qrAsset?.name} ({qrAsset?.id})
-              </DialogDescription>
-            </DialogHeader>
-            {qrAsset && (
-              <QRCodeGenerator
-                assetId={qrAsset.id}
-                assetName={qrAsset.name}
-                propertyName={qrAsset.property}
-                onGenerated={(qrCodeUrl) => {
-                  console.log("QR Code generated:", qrCodeUrl);
-                  toast.success("QR Code generated");
-                  // Persist QR code record and log activity
-                  (async () => {
-                    try {
-                      const id = `QR-${Math.floor(Math.random()*900+100)}`;
-                      const payload: SbQRCode = {
-                        id,
-                        assetId: qrAsset.id,
-                        property: qrAsset.property,
-                        generatedDate: new Date().toISOString().slice(0,10),
-                        status: "Generated",
-                        printed: false,
-                        imageUrl: qrCodeUrl,
-                      } as any;
-                      if (hasSupabaseEnv) {
-                        await createQRCode(payload);
-                      }
-                      await logActivity("qr_generated", `QR generated for ${qrAsset.name} (${qrAsset.id})`);
-                    } catch (e) {
-                      console.error(e);
+        {showBulkImport && (
+          <BulkImportPage onClose={() => setShowBulkImport(false)} onSuccess={fetchAssets} propertyCount={propertyOptions.length} />
+        )}
+        {requestEditAsset ? (
+          <RequestEditPage
+            asset={requestEditAsset}
+            onClose={() => setRequestEditAsset(null)}
+            onSubmitted={async ({ patch, notes }) => {
+              try {
+                const raw = localStorage.getItem('auth_user');
+                let me = 'user';
+                try { const u = raw ? JSON.parse(raw) : null; me = u?.email || u?.id || 'user'; } catch {}
+                if (!requestEditAsset) { toast.error('No asset selected'); return; }
+                await submitApproval({ assetId: requestEditAsset.id, action: 'edit', requestedBy: me, notes, patch });
+                toast.success('Edit request submitted for manager approval');
+                setRequestEditAsset(null);
+                // refresh approval indicators
+                try {
+                  let dept: string | undefined;
+                  try { const au = raw ? JSON.parse(raw) : null; dept = au?.department || undefined; } catch {}
+                  const list = await listApprovals(undefined, dept || undefined);
+                  const pending = list
+                    .filter(a => a.status === 'pending_manager' || a.status === 'pending_admin')
+                    .sort((a, b) => new Date(b.requestedAt).getTime() - new Date(a.requestedAt).getTime());
+                  const map: Record<string, ApprovalRequest> = {} as any;
+                  for (const a of pending) { if (!map[a.assetId]) map[a.assetId] = a; }
+                  setApprovalsByAsset(map);
+                } catch {}
+              } catch (e:any) {
+                console.error(e);
+                toast.error(e?.message || 'Failed to submit edit request');
+              }
+            }}
+          />
+        ) : qrAsset ? (
+          <EditorPage title="Generate QR Code" description={qrAsset.name + " · " + qrAsset.id} onClose={() => setQrAsset(null)}>
+            <QRCodeGenerator
+              assetId={qrAsset.id}
+              assetName={qrAsset.name}
+              propertyName={qrAsset.property}
+              onGenerated={(qrCodeUrl) => {
+                // Persist QR code record and log activity
+                (async () => {
+                  try {
+                    const id = `QR-${Math.floor(Math.random()*900+100)}`;
+                    const payload: SbQRCode = {
+                      id,
+                      assetId: qrAsset.id,
+                      property: qrAsset.property,
+                      generatedDate: new Date().toISOString().slice(0,10),
+                      status: "Generated",
+                      printed: false,
+                      imageUrl: qrCodeUrl,
+                    } as any;
+                    if (hasSupabaseEnv) {
+                      await createQRCode(payload);
                     }
-                  })();
-                }}
-              />
-            )}
-          </DialogContent>
-        </Dialog>
-        {showAssetForm ? (
-          <section aria-labelledby="asset-editor-title" className="mx-auto max-w-6xl space-y-5">
-            <header className="flex items-center justify-between gap-3">
-              <div>
-                <h1 id="asset-editor-title" className="heading-xl">
-                  {selectedAsset ? "Edit Asset" : duplicateSeed ? "Duplicate Asset" : "Add New Asset"}
-                </h1>
-                <p className="mt-1 text-sm text-muted-foreground">Fields marked * are required.</p>
-              </div>
-              <div className="flex shrink-0 items-center gap-2">
-                {!selectedAsset && access.can("asset_import") && (
-                  <Button variant="outline" onClick={() => setShowBulkImport(true)} aria-label="Bulk Import" className="px-3 sm:px-4">
-                    <Upload aria-hidden />
-                    <span className="hidden sm:inline">Bulk Import</span>
-                  </Button>
-                )}
-                <Button variant="outline" size="icon" aria-label="Close asset form" onClick={closeAssetForm}>
-                  <X aria-hidden />
-                </Button>
-              </div>
-            </header>
-            <AssetForm
-              key={selectedAsset?.id || (duplicateSeed ? "duplicate" : "new")}
-              onSubmit={handleAddAsset}
-              onDirtyChange={setFormDirty}
-              initialData={initialFormData}
-              onCancel={closeAssetForm}
-              submitLabel={selectedAsset ? "Update Asset" : "Save Asset"}
+                    await logActivity("qr_generated", `QR generated for ${qrAsset.name} (${qrAsset.id})`);
+                  } catch (e) {
+                    console.error(e);
+                  }
+                })();
+              }}
             />
-          </section>
-        ) : (
+          </EditorPage>
+        ) : showAssetForm ? (
+          <div hidden={showBulkImport}>
+            <EditorPage
+              title={selectedAsset ? "Edit Asset" : duplicateSeed ? "Duplicate Asset" : "Add New Asset"}
+              description="Fields marked * are required."
+              onClose={closeAssetForm}
+              actions={!selectedAsset && access.can("asset_import") && (
+                    <Button variant="outline" onClick={() => setShowBulkImport(true)} aria-label="Bulk Import" className="px-3 sm:px-4">
+                      <Upload aria-hidden />
+                      <span className="hidden sm:inline">Bulk Import</span>
+                    </Button>
+              )}
+            >
+              <AssetForm
+                key={selectedAsset?.id || (duplicateSeed ? "duplicate" : "new")}
+                onSubmit={handleAddAsset}
+                onDirtyChange={setFormDirty}
+                initialData={initialFormData}
+                onCancel={closeAssetForm}
+                submitLabel={selectedAsset ? "Update Asset" : "Save Asset"}
+              />
+            </EditorPage>
+          </div>
+        ) : showBulkImport ? null : (
           <Fragment>
         {/* Header with breadcrumbs */}
         <Breadcrumbs items={[{ label: "Dashboard", to: "/" }, { label: "Assets" }]} />
@@ -1315,20 +1327,21 @@ export default function Assets() {
 
         {/* Filters and Search */}
         <Card className="rounded-2xl border border-border/60 bg-card shadow-sm overflow-hidden">
-          <CardHeader className="space-y-1 border-b border-border/60 bg-muted/30 px-6 py-5">
+          <CardHeader className="space-y-1 border-b border-border/60 px-4 py-4 sm:px-6">
             <div className="flex items-center gap-2">
               <div>
                 <CardTitle className="text-lg font-semibold">Asset Inventory</CardTitle>
-                <CardDescription>Search, segment, and sort your asset catalogue</CardDescription>
+                <CardDescription>Search by name or ID, then narrow the results with filters.</CardDescription>
               </div>
             </div>
           </CardHeader>
-          <CardContent className="space-y-4 p-6">
-            <div className="flex flex-col gap-3 md:flex-row md:items-center md:flex-wrap">
-              <div className="relative flex-1 min-w-[200px]">
+          <CardContent className="space-y-4 p-4 sm:p-6">
+            <div className="inventory-filters grid gap-3">
+              <div className="relative min-w-0">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
-                  placeholder="Search assets by name or ID..."
+                  aria-label="Search assets by name or ID"
+                  placeholder="Search by name or ID…"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="pl-10 bg-background"
@@ -1336,7 +1349,7 @@ export default function Assets() {
               </div>
               
               <Select value={filterType} onValueChange={setFilterType}>
-                <SelectTrigger className="w-full md:w-48 bg-background">
+                <SelectTrigger className="w-full bg-background">
                   <SelectValue placeholder="Filter by type" />
                 </SelectTrigger>
                 <SelectContent>
@@ -1348,7 +1361,7 @@ export default function Assets() {
               </Select>
               
               <Select value={filterProperty} onValueChange={setFilterProperty}>
-                <SelectTrigger className="w-full md:w-48 bg-background">
+                <SelectTrigger className="w-full bg-background">
                   <SelectValue placeholder="Filter by property" />
                 </SelectTrigger>
                 <SelectContent>
@@ -1362,7 +1375,7 @@ export default function Assets() {
               {/* Department multi-select filter */}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="w-full md:w-56 justify-between">
+                  <Button variant="outline" className="w-full justify-between">
                     <span>Departments{deptAll ? ' (All)' : (deptFilter.length ? ` (${deptFilter.length})` : '')}</span>
                     <ArrowUpDown className="ml-2 h-4 w-4 opacity-60" />
                   </Button>
@@ -1411,7 +1424,7 @@ export default function Assets() {
               </DropdownMenu>
 
               <Select value={sortBy} onValueChange={setSortBy}>
-                <SelectTrigger className="w-full md:w-48">
+                <SelectTrigger className="w-full">
                   <SelectValue placeholder="Sort by" />
                 </SelectTrigger>
                 <SelectContent>
@@ -1424,25 +1437,10 @@ export default function Assets() {
                 </SelectContent>
               </Select>
 
-              {/* Quick toggle for sorting by Asset ID */}
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setSortBy((s) => (s === 'id-asc' ? 'id-desc' : 'id-asc'))}
-                className="shrink-0"
-                aria-label="Toggle sort by Asset ID"
-                title="Sort by Asset ID"
-              >
-                <span className="mr-2">Asset ID</span>
-                {sortBy === 'id-asc' ? <ArrowUp className="h-4 w-4" /> : sortBy === 'id-desc' ? <ArrowDown className="h-4 w-4" /> : <ArrowUpDown className="h-4 w-4" />}
-              </Button>
-
-              <DateRangePicker className="w-full max-w-48" value={range} onChange={setRange} />
-              <FilterChips chips={catalogueChips} onClear={clearCatalogueFilters} />
+              <DateRangePicker className="w-full" value={range} onChange={setRange} />
               {/* Saved Views */}
               <Select value={savedView} onValueChange={setSavedView}>
-                <SelectTrigger className="w-full md:w-48">
+                <SelectTrigger className="w-full">
                   <SelectValue placeholder="Saved view" />
                 </SelectTrigger>
                 <SelectContent>
@@ -1453,14 +1451,15 @@ export default function Assets() {
                 </SelectContent>
               </Select>
             </div>
+            <FilterChips chips={catalogueChips} onClear={clearCatalogueFilters} />
           </CardContent>
         </Card>
 
         {/* Bulk actions bar (visible when any selected) */}
   {selectedIds.size > 0 && (
-          <div className="flex items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/5 px-4 py-3 shadow-sm backdrop-blur-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
             <div className="text-sm font-medium text-primary">{selectedIds.size} selected</div>
-            <div className="flex gap-2 flex-wrap items-center">
+            <div className="flex min-w-0 gap-2 flex-wrap items-center">
               <Button
                 variant="outline"
                 size="sm"
@@ -1472,9 +1471,9 @@ export default function Assets() {
               </Button>
               {/* Bulk assign property */}
               {access.can("assets", "edit") && (
-                <div className="flex items-center gap-2">
+                <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
                   <Select value={bulkProperty} onValueChange={setBulkProperty}>
-                    <SelectTrigger className="w-48"><SelectValue placeholder="Assign property" /></SelectTrigger>
+                    <SelectTrigger className="min-w-0 sm:w-48"><SelectValue placeholder="Assign property" /></SelectTrigger>
                     <SelectContent>
                       {bulkPropertyOptions.map((pid) => (
                         <SelectItem key={pid} value={pid}>{propsById[pid]?.name || pid}</SelectItem>
@@ -1506,9 +1505,9 @@ export default function Assets() {
               )}
               {/* Bulk change condition */}
               {role !== 'user' && (
-                <div className="flex items-center gap-2">
+                <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
                   <Select value={bulkCondition} onValueChange={setBulkCondition}>
-                    <SelectTrigger className="w-44"><SelectValue placeholder="Change condition" /></SelectTrigger>
+                    <SelectTrigger className="min-w-0 sm:w-44"><SelectValue placeholder="Change condition" /></SelectTrigger>
                     <SelectContent>
                       {['Excellent','Good','Fair','Poor','Broken'].map(c => (
                         <SelectItem key={c} value={c}>{c}</SelectItem>
@@ -1605,15 +1604,15 @@ export default function Assets() {
 
         {/* Assets Table */}
         <Card className="rounded-2xl border border-border/60 bg-card shadow-sm overflow-hidden">
-          <CardHeader className="flex flex-col gap-1 border-b border-border/60 bg-muted/30 px-6 py-5">
+          <CardHeader className="flex flex-col gap-1 border-b border-border/60 px-4 py-4 sm:px-6">
             <div className="flex flex-col gap-1 md:flex-row md:items-center md:justify-between">
               <div className="flex items-center gap-2">
                 <div>
                   <CardTitle className="text-lg font-semibold">Asset Catalogue</CardTitle>
-                  <CardDescription>All assets that match the filters and scope above</CardDescription>
+                  {pageGroups.some(group => group.members.length > 1) && <CardDescription className="cq-wide-only">Expand a group to see individual asset IDs.</CardDescription>}
                 </div>
               </div>
-              <div role="status" className="text-xs text-muted-foreground md:text-right bg-background/50 px-3 py-1 rounded-full border border-border/50">
+              <div role="status" className="text-sm font-medium text-muted-foreground md:text-right">
                 {groupedRows.length > 0
                   ? `Showing ${(pageStart + 1).toLocaleString()}–${(pageStart + pageGroups.length).toLocaleString()} of ${groupedRows.length.toLocaleString()} groups`
                   : "Showing 0 groups"} • {sortedAssets.length.toLocaleString()} item{sortedAssets.length === 1 ? '' : 's'}
@@ -1632,12 +1631,12 @@ export default function Assets() {
                 action={!catalogueHasFilters && assets.length === 0 ? <Button size="sm" onClick={openNewAsset}>Add asset</Button> : catalogueHasFilters ? <Button size="sm" variant="outline" onClick={clearCatalogueFilters}>Clear filters</Button> : undefined}
               />
             ) : null}
-            <div className={cn("cq-narrow-only space-y-3 p-4", groupedRows.length === 0 && "hidden")}>
+            <div className={cn("cq-narrow-only divide-y", groupedRows.length === 0 && "hidden")}>
               {pageGroups.map((group) => {
                 const { rep, members, totalQty, key } = group;
                 const allSelected = members.every((m) => selectedIds.has(m.id));
                 return (
-                  <div key={key} className="rounded-xl border border-border/70 bg-card p-4 shadow-sm">
+                  <div key={key} className={cn("p-4", allSelected && "bg-primary/5")}>
                     <div className="flex items-start gap-3">
                       <Checkbox
                         aria-label={`Select ${rep.name || rep.id}`}
@@ -1651,18 +1650,20 @@ export default function Assets() {
                       />
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <p className="font-medium text-foreground">{rep.name || rep.id}</p>
+                          <p className="font-semibold break-words text-foreground">{rep.name || rep.id}</p>
                           {getStatusBadge(rep.status)}
                         </div>
                         <p className="mt-1 font-mono text-xs text-muted-foreground">{members.length > 1 ? `${members[0]?.id} · ${members.length} items` : rep.id}</p>
                         <p className="mt-1 text-sm text-muted-foreground">{propertyDisplayName(String(rep.property))} · Qty {totalQty}</p>
                       </div>
                     </div>
-                    <div className="mt-3 flex flex-wrap gap-2">
+                    <div className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                       <Button size="sm" variant="outline" onClick={() => handleDuplicateAsset(members.length === 1 ? members[0] : rep)}>Duplicate</Button>
                       <Button size="sm" variant="outline" onClick={() => handleGenerateQR(rep)}>QR</Button>
-                      {(role === "admin" || approverPropIds.has(String(rep.property_id || rep.property || ""))) && (
+                      {role === "admin" || approverPropIds.has(String(rep.property_id || rep.property || "")) ? (
                         <Button size="sm" variant="outline" onClick={() => handleEditAsset(rep)}>Edit</Button>
+                      ) : members.length === 1 && (
+                        <Button size="sm" variant="outline" onClick={() => setRequestEditAsset(rep)}>Request edit</Button>
                       )}
                       {role === "admin" && (
                         <Button size="sm" variant="outline" className="text-destructive" onClick={() => members.length > 1 ? handleDeleteGroup(members) : handleDeleteAsset(rep.id)}>Delete</Button>
@@ -1672,8 +1673,8 @@ export default function Assets() {
                 );
               })}
             </div>
-            <div className={cn("cq-wide-only overflow-x-auto", groupedRows.length === 0 && "hidden")}>
-              <Table dense={prefs.dense} stickyHeader stickyFirstCol className="text-sm">
+            <div className={cn("cq-wide-only", groupedRows.length === 0 && "hidden")}>
+              <Table dense={prefs.dense} className={cn("asset-catalogue bg-card [&_th]:whitespace-nowrap", prefs.dense && "[&_td]:py-2")}>
               <TableHeader className="bg-muted/50">
                 <TableRow className="hover:bg-transparent border-b border-border/60">
                     {isVisible('select') && (
@@ -1744,7 +1745,7 @@ export default function Assets() {
                   };
                   return (
                     <Fragment key={key}>
-                    <TableRow className="transition-colors hover:bg-primary/5 border-b border-border/60">
+                    <TableRow className={allSelected ? "bg-primary/5 hover:bg-primary/5" : "hover:bg-transparent"}>
                       {isVisible('select') && (
                         <TableCell className="w-10 pl-6">
                           <Checkbox
@@ -1777,7 +1778,7 @@ export default function Assets() {
                               </button>
                             ) : null}
                             <div className="flex flex-col justify-center">
-                              <span className="font-mono text-sm">{members[0]?.id}</span>
+                              <span className="font-mono text-xs font-semibold whitespace-nowrap">{members[0]?.id}</span>
                               {members.length > 1 && !isExpanded && (
                                 <span className="text-[11px] text-muted-foreground">+{members.length - 1} more</span>
                               )}
@@ -1787,7 +1788,7 @@ export default function Assets() {
                       )}
                       {isVisible('name') && (
                         <TableCell>
-                          <span className="font-medium text-foreground/90 leading-5">
+                          <span className="block min-w-28 font-semibold text-foreground leading-5">
                             {rep.name || rep.id}
                           </span>
                         </TableCell>
@@ -1894,7 +1895,6 @@ export default function Assets() {
                                 onClick={() => {
                                   const target = members.length === 1 ? members[0] : rep;
                                   setRequestEditAsset(target as any);
-                                  setRequestEditOpen(true);
                                 }}
                                 className="h-8 w-8 p-0"
                                 aria-label="Request edit with approval"
@@ -1916,6 +1916,7 @@ export default function Assets() {
                             <Button
                               size="sm"
                               variant="outline"
+                              aria-label={`Generate QR for ${rep.id}`}
                               onClick={() => handleGenerateQR(rep)}
                               className="h-8 w-8 p-0"
                             >
@@ -1962,7 +1963,7 @@ export default function Assets() {
                           })
                           .reverse() // show newest / highest id first
                           .map((asset) => (
-                            <TableRow key={`${key}::${asset.id}`} className="bg-muted/20">
+                            <TableRow key={`${key}::${asset.id}`} className="bg-muted/20 hover:bg-muted/20">
                               {isVisible('select') && (
                                 <TableCell className="w-10 pl-6">
                                   <Checkbox
@@ -2068,7 +2069,7 @@ export default function Assets() {
                                       <Button
                                         size="sm"
                                         variant="secondary"
-                                        onClick={() => { setRequestEditAsset(asset as any); setRequestEditOpen(true); }}
+                                        onClick={() => { setRequestEditAsset(asset); }}
                                         className="h-8 w-8 p-0"
                                         aria-label="Request edit with approval"
                                         title="Request edit with approval"
@@ -2089,6 +2090,7 @@ export default function Assets() {
                                     <Button
                                       size="sm"
                                       variant="outline"
+                                      aria-label={`Generate QR for ${asset.id}`}
                                       onClick={() => handleGenerateQR(asset)}
                                       className="h-8 w-8 p-0"
                                     >
@@ -2374,45 +2376,7 @@ export default function Assets() {
       right={sortedAssets.find((asset) => asset.id === Array.from(selectedIds)[1])}
       propertyName={(id) => propsById[id]?.name || id}
     />
-    <BulkImportModal 
-      open={showBulkImport} 
-      onOpenChange={setShowBulkImport} 
-      onSuccess={() => {
-        fetchAssets();
-      }}
-      propertyCount={propertyOptions.length}
-    />
-    <RequestEditModal
-      open={requestEditOpen}
-      asset={requestEditAsset}
-      onClose={() => setRequestEditOpen(false)}
-      onSubmitted={async ({ patch, notes }) => {
-        try {
-          const raw = localStorage.getItem('auth_user');
-          let me = 'user';
-          try { const u = raw ? JSON.parse(raw) : null; me = u?.email || u?.id || 'user'; } catch {}
-          if (!requestEditAsset) { toast.error('No asset selected'); return; }
-          await submitApproval({ assetId: requestEditAsset.id, action: 'edit', requestedBy: me, notes, patch });
-          toast.success('Edit request submitted for manager approval');
-          setRequestEditOpen(false);
-          // refresh approval indicators
-          try {
-            let dept: string | undefined;
-            try { const au = raw ? JSON.parse(raw) : null; dept = au?.department || undefined; } catch {}
-            const list = await listApprovals(undefined, dept || undefined);
-            const pending = list
-              .filter(a => a.status === 'pending_manager' || a.status === 'pending_admin')
-              .sort((a, b) => new Date(b.requestedAt).getTime() - new Date(a.requestedAt).getTime());
-            const map: Record<string, ApprovalRequest> = {} as any;
-            for (const a of pending) { if (!map[a.assetId]) map[a.assetId] = a; }
-            setApprovalsByAsset(map);
-          } catch {}
-        } catch (e:any) {
-          console.error(e);
-          toast.error(e?.message || 'Failed to submit edit request');
-        }
-      }}
-    />
+
     </div>
   );
 }

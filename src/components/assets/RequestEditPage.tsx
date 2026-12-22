@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { EditorPage } from "@/components/layout/EditorPage";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -19,13 +19,12 @@ import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 
 type Props = {
-  open: boolean;
   asset: Asset | null;
   onClose: () => void;
   onSubmitted: (result: { patch: Record<string, any>; notes?: string | null }) => void;
 };
 
-export default function RequestEditModal({ open, asset, onClose, onSubmitted }: Props) {
+export default function RequestEditPage({ asset, onClose, onSubmitted }: Props) {
   const [propsList, setPropsList] = useState<Property[]>([]);
   const [itemTypes, setItemTypes] = useState<string[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
@@ -134,15 +133,11 @@ export default function RequestEditModal({ open, asset, onClose, onSubmitted }: 
   }, [propsList, accessibleProps, currentUser]);
 
   return (
-    <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
-  <DialogContent className="max-w-2xl grid-rows-[auto,minmax(0,1fr),auto] gap-0 p-0">
-        <DialogHeader className="space-y-1.5 border-b border-border/60 bg-muted/10 px-4 py-4 sm:px-6 sm:py-6">
-          <DialogTitle>Request Edit</DialogTitle>
-        </DialogHeader>
+    <EditorPage title="Request Asset Edit" description={asset?.name || "Send changes for approval."} onClose={onClose}>
         {asset ? (
-          <div className="space-y-4 overflow-y-auto px-4 sm:px-6 pb-4">
-            <section className="space-y-3 rounded-2xl border border-border/60 bg-background/85 p-4 sm:p-6">
-              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-muted-foreground">Asset Fields</p>
+          <div className="space-y-5">
+            <section className="space-y-3 rounded-xl border bg-card p-4 sm:p-6">
+              <p className="text-base font-semibold">Asset Fields</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-2">
                 <Label>Name</Label>
@@ -294,17 +289,17 @@ export default function RequestEditModal({ open, asset, onClose, onSubmitted }: 
               </div>
             </section>
 
-            <section className="space-y-3 rounded-2xl border border-border/60 bg-background/85 p-4 sm:p-6">
-              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-muted-foreground">Comments</p>
+            <section className="space-y-3 rounded-xl border bg-card p-4 sm:p-6">
+              <p className="text-base font-semibold">Comments</p>
               <Textarea value={notes} onChange={e => setNotes(e.target.value)} placeholder="Add context for the approver" rows={4} />
             </section>
 
-            <section className="space-y-3 rounded-2xl border border-border/60 bg-background/85 p-4 sm:p-6">
-              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-muted-foreground">Changes Preview</p>
+            <section className="space-y-3 rounded-xl border bg-card p-4 sm:p-6">
+              <p className="text-base font-semibold">Changes Preview</p>
               <div className="rounded border bg-muted/30 p-2 text-sm max-h-48 overflow-auto">
                 {changes.length ? changes.map(ch => (
-                  <div key={ch.key} className="flex items-start justify-between gap-2 py-1">
-                    <div className="font-medium min-w-[140px] capitalize">{ch.key}</div>
+                  <div key={ch.key} className="grid gap-2 py-1 sm:grid-cols-3">
+                    <div className="font-medium capitalize">{ch.key}</div>
                     <div className="text-muted-foreground line-through break-all">{prettyVal(ch.before)}</div>
                     <div className="break-all">{prettyVal(ch.after)}</div>
                   </div>
@@ -313,7 +308,7 @@ export default function RequestEditModal({ open, asset, onClose, onSubmitted }: 
             </section>
           </div>
         ) : null}
-        <DialogFooter className="mt-0 px-4 py-3 sm:px-6 sm:py-4 border-t border-border/60 space-y-2 sm:space-y-0 sm:space-x-2">
+        <footer className="modal-footer">
           <Button className="w-full sm:w-auto" variant="outline" onClick={onClose}>Cancel</Button>
           <Button className="w-full sm:w-auto" onClick={() => {
             if (!asset) return;
@@ -334,8 +329,7 @@ export default function RequestEditModal({ open, asset, onClose, onSubmitted }: 
             }
             onSubmitted({ patch, notes: notes.trim() || undefined });
           }}>Send for Approval</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </footer>
+    </EditorPage>
   );
 }

@@ -1,3 +1,4 @@
+import { EditorPage } from "@/components/layout/EditorPage";
 import { PermissionMatrix } from "@/components/users/PermissionMatrix";
 import { PERMISSION_RESOURCES, emptyGrant, type PermissionGrant } from "@/lib/permission-model";
 import { useEffect, useMemo, useState } from "react";
@@ -103,7 +104,6 @@ export default function Users() {
   const [propertyFilter, setPropertyFilter] = useState("all");
   const [isAddUserOpen, setIsAddUserOpen] = useState(false);
   const [isDepartmentsOpen, setIsDepartmentsOpen] = useState(false);
-  const [isAddDialogMaximized, setIsAddDialogMaximized] = useState(false);
   const [isEditUserOpen, setIsEditUserOpen] = useState(false);
   const [isEditDialogMaximized, setIsEditDialogMaximized] = useState(false);
   const [editingUser, setEditingUser] = useState<AppUser | null>(null);
@@ -133,7 +133,7 @@ export default function Users() {
   const [departmentsAll, setDepartmentsAll] = useState<Department[]>([]);
   const [deptLoading, setDeptLoading] = useState<boolean>(false);
   const [selectedDepartments, setSelectedDepartments] = useState<string[]>([]);
-  const [newDeptModalOpen, setNewDeptModalOpen] = useState(false);
+  const [addingDepartment, setAddingDepartment] = useState(false);
   const [newDeptName, setNewDeptName] = useState("");
   const [newDeptCode, setNewDeptCode] = useState("");
   // Per-page permissions
@@ -453,7 +453,6 @@ export default function Users() {
       return;
     }
     setIsAddUserOpen(false);
-    setIsAddDialogMaximized(false);
     resetForm();
     // Reset permission toggles
   setPermView({ assets:false, properties:false, qrcodes:false, users:false, reports:false, settings:false, audit:false, all_properties:false, all_departments:false });
@@ -637,6 +636,386 @@ export default function Users() {
     }
   };
 
+  if (addingDepartment && authRole === "admin") {
+    const close = () => {
+      setAddingDepartment(false);
+      setNewDeptName("");
+      setNewDeptCode("");
+    };
+    const saveDepartment = async () => {
+      const name = newDeptName.trim();
+      if (!name) return;
+      try {
+        const created = await createDepartment({ name, code: newDeptCode.trim() || null });
+        setDepartmentsAll(prev => [created, ...prev]);
+        setDeptOptions(prev => [created, ...prev]);
+        if (isAddUserOpen) setDepartment((created.name || "").toLowerCase());
+        toast({ title: "Department added", description: created.name });
+        close();
+      } catch (error) {
+        toast({ title: "Add failed", description: error instanceof Error ? error.message : "Unable to add department.", variant: "destructive" });
+      }
+    };
+    return (
+      <EditorPage title="Add Department" description="Enter a department name and an optional short code." onClose={close}>
+        <Card className="grid gap-5 p-4 sm:grid-cols-2 sm:p-6">
+          <Label className="space-y-2"><span>Name *</span><Input value={newDeptName} onChange={e => setNewDeptName(e.target.value)} /></Label>
+          <Label className="space-y-2"><span>Code</span><Input value={newDeptCode} onChange={e => setNewDeptCode(e.target.value)} /></Label>
+        </Card>
+        <footer className="modal-footer">
+          <Button variant="outline" onClick={close}>Cancel</Button>
+          <Button disabled={!newDeptName.trim()} onClick={saveDepartment}>Add Department</Button>
+        </footer>
+      </EditorPage>
+    );
+  }
+
+  if (isAddUserOpen) return (
+    <EditorPage title="Add New User" description="Fields marked * are required." onClose={() => setIsAddUserOpen(false)}>
+      {authRole !== "admin" && <p className="text-sm text-destructive">Only administrators can add users.</p>}
+        {/* Identity Section */}
+        <section className="space-y-4 rounded-xl border bg-card p-4 sm:p-6">
+          <div className="flex items-center gap-2 pb-2 border-b border-border/40">
+            <User className="h-4 w-4 text-primary" />
+            <h3 className="text-sm font-semibold text-foreground">Identity & Credentials</h3>
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="firstName" className="text-sm font-semibold">First Name <span className="text-destructive">*</span></Label>
+              <Input id="firstName" placeholder="e.g. Jane" value={firstName} onChange={(e) => setFirstName(e.target.value)} disabled={authRole !== 'admin'} className="bg-background" />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="lastName" className="text-sm font-semibold">Last Name <span className="text-destructive">*</span></Label>
+              <Input id="lastName" placeholder="e.g. Doe" value={lastName} onChange={(e) => setLastName(e.target.value)} disabled={authRole !== 'admin'} className="bg-background" />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="email" className="text-sm font-semibold">Email Address <span className="text-destructive">*</span></Label>
+              <Input id="email" type="email" placeholder="jane.doe@company.com" value={email} onChange={(e) => setEmail(e.target.value)} disabled={authRole !== 'admin'} className="bg-background" />
+              {emailInvalid && (<p className="text-[10px] text-destructive font-medium">Invalid email format</p>)}
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="phone" className="text-sm font-semibold">Phone Number</Label>
+              <Input id="phone" type="tel" placeholder="+1 (555) 000-0000" value={phone} onChange={(e) => setPhone(e.target.value)} disabled={authRole !== 'admin'} className="bg-background" />
+            </div>
+            <div className="space-y-2 sm:col-span-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Label htmlFor="password" className="text-sm font-semibold">{mustChangePassword ? "Temporary Password" : "Password"}</Label>
+                <div className="flex items-center space-x-2">
+                  <Checkbox id="mustChange" checked={mustChangePassword} onCheckedChange={(c) => setMustChangePassword(!!c)} className="h-3.5 w-3.5" />
+                  <Label htmlFor="mustChange" className="text-xs font-normal text-muted-foreground cursor-pointer">Require change on login</Label>
+                </div>
+              </div>
+              <Input id="password" type="password" placeholder={mustChangePassword ? "Set a temporary password" : "Set a secure password"} value={password} onChange={(e) => setPassword(e.target.value)} disabled={authRole !== 'admin'} className="bg-background" />
+            </div>
+          </div>
+        </section>
+
+        {/* Role & Organization Section */}
+        <section className="space-y-4 rounded-xl border bg-card p-4 sm:p-6">
+          <div className="flex items-center gap-2 pb-2 border-b border-border/40">
+            <Building2 className="h-4 w-4 text-primary" />
+            <h3 className="text-sm font-semibold text-foreground">Role & Organization</h3>
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="role" className="text-sm font-semibold">System Role <span className="text-destructive">*</span></Label>
+              <Select value={role} onValueChange={setRole} disabled={authRole !== 'admin'}>
+                <SelectTrigger id="role" className="bg-background">
+                  <SelectValue placeholder="Select role" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="user">User</SelectItem>
+                  <SelectItem value="manager">Manager</SelectItem>
+                  <SelectItem value="admin">Admin</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="department" className="text-sm font-semibold">Department</Label>
+              <div className="flex gap-2">
+                <div className="min-w-0 flex-1">
+                  <Select value={department} onValueChange={setDepartment} disabled={authRole !== 'admin'}>
+                    <SelectTrigger id="department" className="bg-background">
+                      <SelectValue placeholder="Select department" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {deptOptions.map(d => (
+                        <SelectItem key={d.id} value={(d.name || '').toLowerCase()}>{d.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <Button variant="outline" size="icon" type="button" disabled={authRole !== 'admin'} aria-label="Add Department" onClick={() => setAddingDepartment(true)}>
+                  <Plus />
+                </Button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Access Control Section */}
+        <section className="space-y-4 rounded-xl border bg-card p-4 sm:p-6">
+          <div className="flex items-center gap-2 pb-2 border-b border-border/40">
+            <Shield className="h-4 w-4 text-primary" />
+            <h3 className="text-sm font-semibold text-foreground">Access Control</h3>
+          </div>
+
+          <div className="space-y-4">
+            <PermissionMatrix values={permissionValues(permView, permEdit, permActions)} disabled={authRole !== 'admin' || role === 'admin'} onChange={next => {
+              setPermView(Object.fromEntries(Object.entries(next).map(([key,value]) => [key,value.v])));
+              setPermEdit(Object.fromEntries(Object.entries(next).map(([key,value]) => [key,value.e])));
+              setPermActions(next);
+            }} />
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 pt-2">
+              {/* Property Access */}
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Label className="text-sm font-semibold">Property Access</Label>
+                  <label className="flex items-center gap-1.5 text-xs cursor-pointer hover:text-primary transition-colors">
+                    <Checkbox
+                      checked={!!permView['all_properties']}
+                      disabled={authRole !== 'admin'}
+                      onCheckedChange={(v: any) => {
+                        setPermView((s) => ({ ...s, all_properties: Boolean(v) }));
+                        setPermEdit((s) => ({ ...s, all_properties: Boolean(v) }));
+                      }}
+                      className="h-3.5 w-3.5"
+                    />
+                    All Properties (Auto-assign)
+                  </label>
+                </div>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" className="justify-between w-full" disabled={authRole !== 'admin' || !!permView['all_properties']}>
+                      <span className="truncate text-left flex-1 min-w-0 text-sm">
+                        {!!permView['all_properties']
+                          ? "All properties selected"
+                          : (selectedPropertyIds.length > 0
+                            ? `${selectedPropertyIds.length} properties selected`
+                            : "Select properties")}
+                      </span>
+                      <MoreHorizontal className="h-4 w-4 opacity-60" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className="w-64 max-h-64 overflow-auto">
+                    {properties.filter(p => (p.status || '').toLowerCase() === 'active').map((p) => {
+                      const checked = selectedPropertyIds.includes(p.id);
+                      return (
+                        <DropdownMenuItem
+                          key={p.id}
+                          onSelect={(e) => {
+                            e.preventDefault();
+                            const next = new Set(selectedPropertyIds);
+                            if (checked) next.delete(p.id); else next.add(p.id);
+                            setSelectedPropertyIds(Array.from(next));
+                          }}
+                          className="gap-2 w-full"
+                        >
+                          <Checkbox className="shrink-0" checked={checked} disabled={authRole !== 'admin'} onCheckedChange={() => {}} />
+                          <span className="truncate flex-1 min-w-0" title={p.name}>{p.name}</span>
+                        </DropdownMenuItem>
+                      );
+                    })}
+                    {properties.filter(p => (p.status || '').toLowerCase() === 'active').length > 0 && (
+                      <>
+                        <div className="my-1 h-px bg-border" />
+                        <DropdownMenuItem
+                          onSelect={(e) => {
+                            e.preventDefault();
+                            const ids = properties.filter(p => (p.status || '').toLowerCase() === 'active').map(p => p.id);
+                            setSelectedPropertyIds(ids);
+                          }}
+                          className="text-muted-foreground"
+                        >
+                          Select all
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onSelect={(e) => {
+                            e.preventDefault();
+                            setSelectedPropertyIds([]);
+                          }}
+                          className="text-muted-foreground"
+                        >
+                          Clear selection
+                        </DropdownMenuItem>
+                      </>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+
+              {/* Department Access */}
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Label className="text-sm font-semibold">Department Access</Label>
+                  <label className="flex items-center gap-1.5 text-xs cursor-pointer hover:text-primary transition-colors">
+                    <Checkbox
+                      checked={!!permView['all_departments']}
+                      disabled={authRole !== 'admin'}
+                      onCheckedChange={(v: any) => {
+                        setPermView((s) => ({ ...s, all_departments: Boolean(v) }));
+                        setPermEdit((s) => ({ ...s, all_departments: Boolean(v) }));
+                      }}
+                      className="h-3.5 w-3.5"
+                    />
+                    All departments within assigned properties
+                  </label>
+                </div>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" className="justify-between w-full" disabled={authRole !== 'admin' || !!permView['all_departments']}>
+                      <span className="truncate text-left flex-1 min-w-0 text-sm">
+                        {!!permView['all_departments']
+                          ? "All departments selected"
+                          : (selectedDepartments.length > 0
+                            ? `${selectedDepartments.length} departments selected`
+                            : "All departments within assigned properties")}
+                      </span>
+                      <MoreHorizontal className="h-4 w-4 opacity-60" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className="w-64 max-h-64 overflow-auto">
+                    {deptOptions.filter(d => d.is_active).map((d) => {
+                      const checked = selectedDepartments.includes(d.name);
+                      return (
+                        <DropdownMenuItem
+                          key={d.id}
+                          onSelect={(e) => {
+                            e.preventDefault();
+                            if (authRole !== 'admin') return;
+                            const next = new Set(selectedDepartments);
+                            if (checked) next.delete(d.name); else next.add(d.name);
+                            setSelectedDepartments(Array.from(next));
+                          }}
+                          className="gap-2 w-full"
+                        >
+                          <Checkbox className="shrink-0" checked={checked} disabled={authRole !== 'admin'} onCheckedChange={() => {}} />
+                          <span className="truncate flex-1 min-w-0" title={d.name}>{d.name}</span>
+                        </DropdownMenuItem>
+                      );
+                    })}
+                    {deptOptions.filter(d => d.is_active).length > 0 && (
+                      <>
+                        <div className="my-1 h-px bg-border" />
+                        <DropdownMenuItem
+                          onSelect={(e) => {
+                            e.preventDefault();
+                            if (authRole !== 'admin') return;
+                            const names = deptOptions.filter(d => d.is_active).map(d => d.name);
+                            setSelectedDepartments(names);
+                          }}
+                          className="text-muted-foreground"
+                        >
+                          Select all
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onSelect={(e) => {
+                            e.preventDefault();
+                            if (authRole !== 'admin') return;
+                            setSelectedDepartments([]);
+                          }}
+                          className="text-muted-foreground"
+                        >
+                          Clear selection
+                        </DropdownMenuItem>
+                      </>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            </div>
+
+            {/* Advanced Roles (Admin Only) */}
+            {authRole === 'admin' && (
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 pt-2">
+                <div className="space-y-2">
+                  <Label className="text-sm font-semibold">Final Approver</Label>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" className="justify-between w-full" disabled={!(['manager','admin'].includes((role || '').toLowerCase()))}>
+                        <span className="truncate text-left flex-1 min-w-0 text-sm">
+                          {approverPropertyIds.length > 0
+                            ? `${approverPropertyIds.length} properties`
+                            : "Select properties"}
+                        </span>
+                        <MoreHorizontal className="h-4 w-4 opacity-60" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start" className="w-64 max-h-64 overflow-auto">
+                      {properties.filter(p => (p.status || '').toLowerCase() === 'active').map((p) => {
+                        const checked = approverPropertyIds.includes(p.id);
+                        return (
+                          <DropdownMenuItem
+                            key={p.id}
+                            onSelect={(e) => {
+                              e.preventDefault();
+                              const next = new Set(approverPropertyIds);
+                              if (checked) next.delete(p.id); else next.add(p.id);
+                              setApproverPropertyIds(Array.from(next));
+                            }}
+                            className="gap-2 w-full"
+                          >
+                            <Checkbox className="shrink-0" checked={checked} onCheckedChange={() => {}} />
+                            <span className="truncate flex-1 min-w-0" title={p.name}>{p.name}</span>
+                          </DropdownMenuItem>
+                        );
+                      })}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="text-sm font-semibold">Auditor Incharge</Label>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" className="justify-between w-full">
+                        <span className="truncate text-left flex-1 min-w-0 text-sm">
+                          {inchargePropertyIds.length > 0
+                            ? `${inchargePropertyIds.length} properties`
+                            : "Select properties"}
+                        </span>
+                        <MoreHorizontal className="h-4 w-4 opacity-60" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start" className="w-64 max-h-64 overflow-auto">
+                      {properties.filter(p => (p.status || '').toLowerCase() === 'active').map((p) => {
+                        const checked = inchargePropertyIds.some(id => String(id).toLowerCase() === String(p.id).toLowerCase());
+                        return (
+                          <DropdownMenuItem
+                            key={p.id}
+                            onSelect={(e) => {
+                              e.preventDefault();
+                              const next = new Set(inchargePropertyIds);
+                              if (checked) next.delete(p.id); else next.add(p.id);
+                              setInchargePropertyIds(Array.from(next));
+                            }}
+                            className="gap-2 w-full"
+                          >
+                            <Checkbox className="shrink-0" checked={checked} onCheckedChange={() => {}} />
+                            <span className="truncate flex-1 min-w-0" title={p.name}>{p.name}</span>
+                          </DropdownMenuItem>
+                        );
+                      })}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+      <footer className="modal-footer">
+        <Button variant="outline" onClick={() => setIsAddUserOpen(false)}>Cancel</Button>
+        <Button onClick={handleAddUser} disabled={authRole !== "admin" || addRequiredMissing || emailInvalid}>
+          <UserPlus /> Create User Account
+        </Button>
+      </footer>
+      {passwordDialog}
+    </EditorPage>
+  );
+
   return (
     <div className="space-y-6 sm:space-y-8">
       <Breadcrumbs items={[{ label: "Dashboard", to: "/" }, { label: "Users" }]} />
@@ -648,475 +1027,7 @@ export default function Users() {
               Curate roles, onboarding, and audit trails for everyone using SAMS
             </p>
           </div>
-            <Dialog
-              open={isAddUserOpen}
-              onOpenChange={(open) => {
-                setIsAddUserOpen(open);
-                if (!open) {
-                  setIsAddDialogMaximized(false);
-                }
-              }}
-            >
-              <DialogTrigger asChild>
-                <Button className="w-full gap-2 sm:w-auto shadow-sm hover:shadow-md transition-all">
-                  <Plus className="h-4 w-4" />
-                  Add User
-                </Button>
-              </DialogTrigger>
-              <DialogContent
-                hideCloseButton
-                className={cn(
-                  "mx-auto flex flex-col overflow-hidden gap-0 p-0",
-                  isAddDialogMaximized
-                    ? "h-[calc(100vh-2rem)] w-[calc(100vw-2rem)] max-w-none sm:h-[calc(100vh-3rem)] sm:w-[calc(100vw-3rem)]"
-                    : "h-[min(92vh,850px)] w-[calc(100vw-1.5rem)] max-w-5xl sm:w-full"
-                )}
-              >
-                <div className="flex items-center justify-between border-b border-border/60 bg-muted/30 px-6 py-4 sm:px-8">
-                  <div className="flex items-center gap-3">
-                    <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary shadow-xs sm:flex">
-                      <UserPlus className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <DialogTitle className="text-lg font-bold text-foreground">Add New User</DialogTitle>
-                      <DialogDescription className="text-xs text-muted-foreground mt-0.5">
-                        Create credentials, role assignment, and access boundaries
-                      </DialogDescription>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => setIsAddDialogMaximized((prev) => !prev)}
-                      aria-label={isAddDialogMaximized ? "Restore dialog size" : "Maximize dialog"}
-                      className="h-8 w-8 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
-                    >
-                      {isAddDialogMaximized ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
-                    </Button>
-                    <DialogClose asChild>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
-                        aria-label="Close dialog"
-                      >
-                        <X className="h-4 w-4" />
-                      </Button>
-                    </DialogClose>
-                  </div>
-                </div>
-                
-                {authRole !== 'admin' && (
-                  <div className="mx-6 mt-4 rounded-xl border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive-foreground sm:mx-8">
-                    You have view-only access. Contact an administrator to add users.
-                  </div>
-                )}
-
-                <div className="no-scrollbar flex-1 overflow-y-auto bg-muted/5 px-6 py-6 sm:px-8">
-                  <div className="space-y-8">
-                    {/* Identity Section */}
-                    <section className="space-y-4">
-                      <div className="flex items-center gap-2 pb-2 border-b border-border/40">
-                        <User className="h-4 w-4 text-primary" />
-                        <h3 className="text-sm font-semibold text-foreground">Identity & Credentials</h3>
-                      </div>
-                      
-                      <div className="grid gap-5 sm:grid-cols-2">
-                        <div className="space-y-2">
-                          <Label htmlFor="firstName" className="text-xs font-medium text-muted-foreground uppercase tracking-wide">First Name <span className="text-destructive">*</span></Label>
-                          <Input id="firstName" placeholder="e.g. Jane" value={firstName} onChange={(e) => setFirstName(e.target.value)} disabled={authRole !== 'admin'} className="bg-background" />
-                          {!firstName.trim() && (<p className="text-[10px] text-destructive font-medium">Required</p>)}
-                        </div>
-                        <div className="space-y-2">
-                          <Label htmlFor="lastName" className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Last Name <span className="text-destructive">*</span></Label>
-                          <Input id="lastName" placeholder="e.g. Doe" value={lastName} onChange={(e) => setLastName(e.target.value)} disabled={authRole !== 'admin'} className="bg-background" />
-                          {!lastName.trim() && (<p className="text-[10px] text-destructive font-medium">Required</p>)}
-                        </div>
-                        <div className="space-y-2">
-                          <Label htmlFor="email" className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Email Address <span className="text-destructive">*</span></Label>
-                          <Input id="email" type="email" placeholder="jane.doe@company.com" value={email} onChange={(e) => setEmail(e.target.value)} disabled={authRole !== 'admin'} className="bg-background" />
-                          {(!email.trim()) && (<p className="text-[10px] text-destructive font-medium">Required</p>)}
-                          {emailInvalid && (<p className="text-[10px] text-destructive font-medium">Invalid email format</p>)}
-                        </div>
-                        <div className="space-y-2">
-                          <Label htmlFor="phone" className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Phone Number</Label>
-                          <Input id="phone" type="tel" placeholder="+1 (555) 000-0000" value={phone} onChange={(e) => setPhone(e.target.value)} disabled={authRole !== 'admin'} className="bg-background" />
-                        </div>
-                        <div className="space-y-2 sm:col-span-2">
-                          <div className="flex items-center justify-between">
-                            <Label htmlFor="password" className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{mustChangePassword ? "Temporary Password" : "Password"}</Label>
-                            <div className="flex items-center space-x-2">
-                              <Checkbox id="mustChange" checked={mustChangePassword} onCheckedChange={(c) => setMustChangePassword(!!c)} className="h-3.5 w-3.5" />
-                              <Label htmlFor="mustChange" className="text-xs font-normal text-muted-foreground cursor-pointer">Require change on login</Label>
-                            </div>
-                          </div>
-                          <Input id="password" type="password" placeholder={mustChangePassword ? "Set a temporary password" : "Set a secure password"} value={password} onChange={(e) => setPassword(e.target.value)} disabled={authRole !== 'admin'} className="bg-background" />
-                        </div>
-                      </div>
-                    </section>
-
-                    {/* Role & Organization Section */}
-                    <section className="space-y-4">
-                      <div className="flex items-center gap-2 pb-2 border-b border-border/40">
-                        <Building2 className="h-4 w-4 text-primary" />
-                        <h3 className="text-sm font-semibold text-foreground">Role & Organization</h3>
-                      </div>
-                      
-                      <div className="grid gap-5 sm:grid-cols-2">
-                        <div className="space-y-2">
-                          <Label htmlFor="role" className="text-xs font-medium text-muted-foreground uppercase tracking-wide">System Role <span className="text-destructive">*</span></Label>
-                          <Select value={role} onValueChange={setRole} disabled={authRole !== 'admin'}>
-                            <SelectTrigger className="bg-background">
-                              <SelectValue placeholder="Select role" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="user">User</SelectItem>
-                              <SelectItem value="manager">Manager</SelectItem>
-                              <SelectItem value="admin">Admin</SelectItem>
-                            </SelectContent>
-                          </Select>
-                          {!role && (<p className="text-[10px] text-destructive font-medium">Required</p>)}
-                        </div>
-                        
-                        <div className="space-y-2">
-                          <Label htmlFor="department" className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Department</Label>
-                          <div className="flex gap-2">
-                            <div className="flex-1">
-                              <Select value={department} onValueChange={setDepartment} disabled={authRole !== 'admin'}>
-                                <SelectTrigger className="bg-background">
-                                  <SelectValue placeholder="Select department" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  {deptOptions.map(d => (
-                                    <SelectItem key={d.id} value={(d.name || '').toLowerCase()}>{d.name}</SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-                            </div>
-                            <Dialog open={newDeptModalOpen} onOpenChange={setNewDeptModalOpen}>
-                              <DialogTrigger asChild>
-                                <Button variant="outline" size="icon" type="button" disabled={authRole !== 'admin'} className="shrink-0">
-                                  <Plus className="h-4 w-4" />
-                                </Button>
-                              </DialogTrigger>
-                              <DialogContent>
-                                <DialogHeader>
-                                  <DialogTitle>Add Department</DialogTitle>
-                                  <DialogDescription>Create a new department</DialogDescription>
-                                </DialogHeader>
-                                <div className="space-y-4 py-4">
-                                  <div className="space-y-2">
-                                    <Label>Name</Label>
-                                    <Input placeholder="e.g., IT" value={newDeptName} onChange={(e) => setNewDeptName(e.target.value)} />
-                                  </div>
-                                  <div className="space-y-2">
-                                    <Label>Code</Label>
-                                    <Input placeholder="e.g., IT" value={newDeptCode} onChange={(e) => setNewDeptCode(e.target.value)} />
-                                  </div>
-                                </div>
-                                <DialogFooter>
-                                  <Button variant="outline" onClick={() => setNewDeptModalOpen(false)}>Cancel</Button>
-                                  <Button onClick={async () => {
-                                    const name = newDeptName.trim();
-                                    if (!name) return;
-                                    try {
-                                      const created = await createDepartment({ name, code: (newDeptCode.trim() || null) });
-                                      setDeptOptions((opts) => [created, ...opts]);
-                                      setDepartment((created.name || '').toLowerCase());
-                                      setNewDeptName(""); setNewDeptCode(""); setNewDeptModalOpen(false);
-                                    } catch (e) {
-                                      console.error(e);
-                                      toast({ title: "Failed to create department", variant: "destructive" });
-                                    }
-                                  }}>Add Department</Button>
-                                </DialogFooter>
-                              </DialogContent>
-                            </Dialog>
-                          </div>
-                        </div>
-                      </div>
-                    </section>
-
-                    {/* Access Control Section */}
-                    <section className="space-y-4">
-                      <div className="flex items-center gap-2 pb-2 border-b border-border/40">
-                        <Shield className="h-4 w-4 text-primary" />
-                        <h3 className="text-sm font-semibold text-foreground">Access Control</h3>
-                      </div>
-
-                      <div className="space-y-4">
-                        <PermissionMatrix values={permissionValues(permView, permEdit, permActions)} disabled={authRole !== 'admin' || role === 'admin'} onChange={next => {
-                          setPermView(Object.fromEntries(Object.entries(next).map(([key,value]) => [key,value.v])));
-                          setPermEdit(Object.fromEntries(Object.entries(next).map(([key,value]) => [key,value.e])));
-                          setPermActions(next);
-                        }} />
-                  <div className="grid gap-5 sm:grid-cols-2 pt-2">
-                          {/* Property Access */}
-                          <div className="space-y-2">
-                            <div className="flex items-center justify-between">
-                              <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Property Access</Label>
-                              <label className="flex items-center gap-1.5 text-xs cursor-pointer hover:text-primary transition-colors">
-                                <Checkbox 
-                                  checked={!!permView['all_properties']} 
-                                  disabled={authRole !== 'admin'} 
-                                  onCheckedChange={(v: any) => {
-                                    setPermView((s) => ({ ...s, all_properties: Boolean(v) }));
-                                    setPermEdit((s) => ({ ...s, all_properties: Boolean(v) }));
-                                  }} 
-                                  className="h-3.5 w-3.5" 
-                                />
-                                All Properties (Auto-assign)
-                              </label>
-                            </div>
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button variant="outline" className="justify-between w-full" disabled={authRole !== 'admin' || !!permView['all_properties']}>
-                                  <span className="truncate text-left flex-1 min-w-0 text-sm">
-                                    {!!permView['all_properties'] 
-                                      ? "All properties selected" 
-                                      : (selectedPropertyIds.length > 0
-                                        ? `${selectedPropertyIds.length} properties selected`
-                                        : "Select properties")}
-                                  </span>
-                                  <MoreHorizontal className="h-4 w-4 opacity-60" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="start" className="w-64 max-h-64 overflow-auto">
-                                {properties.filter(p => (p.status || '').toLowerCase() === 'active').map((p) => {
-                                  const checked = selectedPropertyIds.includes(p.id);
-                                  return (
-                                    <DropdownMenuItem
-                                      key={p.id}
-                                      onSelect={(e) => {
-                                        e.preventDefault();
-                                        const next = new Set(selectedPropertyIds);
-                                        if (checked) next.delete(p.id); else next.add(p.id);
-                                        setSelectedPropertyIds(Array.from(next));
-                                      }}
-                                      className="gap-2 w-full"
-                                    >
-                                      <Checkbox className="shrink-0" checked={checked} disabled={authRole !== 'admin'} onCheckedChange={() => {}} />
-                                      <span className="truncate flex-1 min-w-0" title={p.name}>{p.name}</span>
-                                    </DropdownMenuItem>
-                                  );
-                                })}
-                                {properties.filter(p => (p.status || '').toLowerCase() === 'active').length > 0 && (
-                                  <>
-                                    <div className="my-1 h-px bg-border" />
-                                    <DropdownMenuItem
-                                      onSelect={(e) => {
-                                        e.preventDefault();
-                                        const ids = properties.filter(p => (p.status || '').toLowerCase() === 'active').map(p => p.id);
-                                        setSelectedPropertyIds(ids);
-                                      }}
-                                      className="text-muted-foreground"
-                                    >
-                                      Select all
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem
-                                      onSelect={(e) => {
-                                        e.preventDefault();
-                                        setSelectedPropertyIds([]);
-                                      }}
-                                      className="text-muted-foreground"
-                                    >
-                                      Clear selection
-                                    </DropdownMenuItem>
-                                  </>
-                                )}
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </div>
-
-                          {/* Department Access */}
-                          <div className="space-y-2">
-                            <div className="flex items-center justify-between">
-                              <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Department Access</Label>
-                              <label className="flex items-center gap-1.5 text-xs cursor-pointer hover:text-primary transition-colors">
-                                <Checkbox 
-                                  checked={!!permView['all_departments']} 
-                                  disabled={authRole !== 'admin'} 
-                                  onCheckedChange={(v: any) => {
-                                    setPermView((s) => ({ ...s, all_departments: Boolean(v) }));
-                                    setPermEdit((s) => ({ ...s, all_departments: Boolean(v) }));
-                                  }} 
-                                  className="h-3.5 w-3.5" 
-                                />
-                                All departments within assigned properties
-                              </label>
-                            </div>
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button variant="outline" className="justify-between w-full" disabled={authRole !== 'admin' || !!permView['all_departments']}>
-                                  <span className="truncate text-left flex-1 min-w-0 text-sm">
-                                    {!!permView['all_departments']
-                                      ? "All departments selected"
-                                      : (selectedDepartments.length > 0
-                                        ? `${selectedDepartments.length} departments selected`
-                                        : "All departments within assigned properties")}
-                                  </span>
-                                  <MoreHorizontal className="h-4 w-4 opacity-60" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="start" className="w-64 max-h-64 overflow-auto">
-                                {deptOptions.filter(d => d.is_active).map((d) => {
-                                  const checked = selectedDepartments.includes(d.name);
-                                  return (
-                                    <DropdownMenuItem
-                                      key={d.id}
-                                      onSelect={(e) => {
-                                        e.preventDefault();
-                                        if (authRole !== 'admin') return;
-                                        const next = new Set(selectedDepartments);
-                                        if (checked) next.delete(d.name); else next.add(d.name);
-                                        setSelectedDepartments(Array.from(next));
-                                      }}
-                                      className="gap-2 w-full"
-                                    >
-                                      <Checkbox className="shrink-0" checked={checked} disabled={authRole !== 'admin'} onCheckedChange={() => {}} />
-                                      <span className="truncate flex-1 min-w-0" title={d.name}>{d.name}</span>
-                                    </DropdownMenuItem>
-                                  );
-                                })}
-                                {deptOptions.filter(d => d.is_active).length > 0 && (
-                                  <>
-                                    <div className="my-1 h-px bg-border" />
-                                    <DropdownMenuItem
-                                      onSelect={(e) => {
-                                        e.preventDefault();
-                                        if (authRole !== 'admin') return;
-                                        const names = deptOptions.filter(d => d.is_active).map(d => d.name);
-                                        setSelectedDepartments(names);
-                                      }}
-                                      className="text-muted-foreground"
-                                    >
-                                      Select all
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem
-                                      onSelect={(e) => {
-                                        e.preventDefault();
-                                        if (authRole !== 'admin') return;
-                                        setSelectedDepartments([]);
-                                      }}
-                                      className="text-muted-foreground"
-                                    >
-                                      Clear selection
-                                    </DropdownMenuItem>
-                                  </>
-                                )}
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </div>
-                        </div>
-
-                        {/* Advanced Roles (Admin Only) */}
-                        {authRole === 'admin' && (
-                          <div className="grid gap-5 sm:grid-cols-2 pt-2">
-                            <div className="space-y-2">
-                              <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Final Approver</Label>
-                              <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                  <Button variant="outline" className="justify-between w-full" disabled={!(['manager','admin'].includes((role || '').toLowerCase()))}>
-                                    <span className="truncate text-left flex-1 min-w-0 text-sm">
-                                      {approverPropertyIds.length > 0
-                                        ? `${approverPropertyIds.length} properties`
-                                        : "Select properties"}
-                                    </span>
-                                    <MoreHorizontal className="h-4 w-4 opacity-60" />
-                                  </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="start" className="w-64 max-h-64 overflow-auto">
-                                  {properties.filter(p => (p.status || '').toLowerCase() === 'active').map((p) => {
-                                    const checked = approverPropertyIds.includes(p.id);
-                                    return (
-                                      <DropdownMenuItem
-                                        key={p.id}
-                                        onSelect={(e) => {
-                                          e.preventDefault();
-                                          const next = new Set(approverPropertyIds);
-                                          if (checked) next.delete(p.id); else next.add(p.id);
-                                          setApproverPropertyIds(Array.from(next));
-                                        }}
-                                        className="gap-2 w-full"
-                                      >
-                                        <Checkbox className="shrink-0" checked={checked} onCheckedChange={() => {}} />
-                                        <span className="truncate flex-1 min-w-0" title={p.name}>{p.name}</span>
-                                      </DropdownMenuItem>
-                                    );
-                                  })}
-                                </DropdownMenuContent>
-                              </DropdownMenu>
-                            </div>
-
-                            <div className="space-y-2">
-                              <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Auditor Incharge</Label>
-                              <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                  <Button variant="outline" className="justify-between w-full">
-                                    <span className="truncate text-left flex-1 min-w-0 text-sm">
-                                      {inchargePropertyIds.length > 0
-                                        ? `${inchargePropertyIds.length} properties`
-                                        : "Select properties"}
-                                    </span>
-                                    <MoreHorizontal className="h-4 w-4 opacity-60" />
-                                  </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="start" className="w-64 max-h-64 overflow-auto">
-                                  {properties.filter(p => (p.status || '').toLowerCase() === 'active').map((p) => {
-                                    const checked = inchargePropertyIds.some(id => String(id).toLowerCase() === String(p.id).toLowerCase());
-                                    return (
-                                      <DropdownMenuItem
-                                        key={p.id}
-                                        onSelect={(e) => {
-                                          e.preventDefault();
-                                          const next = new Set(inchargePropertyIds);
-                                          if (checked) next.delete(p.id); else next.add(p.id);
-                                          setInchargePropertyIds(Array.from(next));
-                                        }}
-                                        className="gap-2 w-full"
-                                      >
-                                        <Checkbox className="shrink-0" checked={checked} onCheckedChange={() => {}} />
-                                        <span className="truncate flex-1 min-w-0" title={p.name}>{p.name}</span>
-                                      </DropdownMenuItem>
-                                    );
-                                  })}
-                                </DropdownMenuContent>
-                              </DropdownMenu>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    </section>
-                  </div>
-                </div>
-
-                <DialogFooter className="gap-3 border-t border-border/60 bg-muted/10 px-6 py-5 sm:px-8">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => {
-                      setIsAddUserOpen(false);
-                      setIsAddDialogMaximized(false);
-                    }}
-                    className="rounded-xl"
-                  >
-                    Cancel
-                  </Button>
-                  <Button 
-                    type="button" 
-                    onClick={handleAddUser} 
-                    disabled={authRole !== 'admin' || addRequiredMissing || emailInvalid}
-                    className="rounded-xl gap-2 transition-all"
-                  >
-                    <UserPlus className="h-4 w-4" />
-                    Create User Account
-                  </Button>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
+          <Button onClick={() => setIsAddUserOpen(true)}><Plus /> Add User</Button>
         </div>
       </div>
     <div className="cq-stats grid grid-cols-1 gap-3">
@@ -1415,27 +1326,7 @@ export default function Users() {
                 </div>
               </div>
               {isDepartmentsOpen && (
-                <Dialog>
-                  <DialogTrigger asChild>
-                    <Button size="sm" className="h-8 gap-1.5 px-3 rounded-lg text-xs font-medium shadow-xs">
-                      <Plus className="h-3.5 w-3.5" />
-                      Add Department
-                    </Button>
-                  </DialogTrigger>
-                  <DepartmentEditorDialog
-                    onSave={async (name, code) => {
-                      if (!name.trim()) return;
-                      try {
-                        const created = await createDepartment({ name: name.trim(), code: code?.trim() || null });
-                        setDepartmentsAll((prev) => [created, ...prev]);
-                        setDeptOptions((prev) => [created, ...prev]);
-                        toast({ title: 'Department added', description: `${created.name} created.` });
-                      } catch (e: any) {
-                        toast({ title: 'Add failed', description: e?.message || 'Unable to add department.', variant: 'destructive' });
-                      }
-                    }}
-                  />
-                </Dialog>
+                <Button onClick={() => setAddingDepartment(true)}><Plus /> Add Department</Button>
               )}
             </div>
           </CardHeader>
@@ -1645,7 +1536,7 @@ export default function Users() {
                   <h3 className="text-sm font-semibold text-foreground">Identity & Credentials</h3>
                 </div>
                 
-                <div className="grid gap-5 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                   <div className="space-y-2">
                     <Label htmlFor="efirstName" className="text-xs font-medium text-muted-foreground uppercase tracking-wide">First Name</Label>
                     <Input id="efirstName" placeholder="e.g. Jane" value={eFirstName} onChange={(e) => setEFirstName(e.target.value)} className="bg-background" />
@@ -1682,7 +1573,7 @@ export default function Users() {
                   <h3 className="text-sm font-semibold text-foreground">Role & Organization</h3>
                 </div>
                 
-                <div className="grid gap-5 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                   <div className="space-y-2">
                     <Label htmlFor="erole" className="text-xs font-medium text-muted-foreground uppercase tracking-wide">System Role</Label>
                     <Select value={eRole} onValueChange={setERole}>
@@ -1739,7 +1630,7 @@ export default function Users() {
                           setEPermEdit(Object.fromEntries(Object.entries(next).map(([key,value]) => [key,value.e])));
                           setEPermActions(next);
                         }} />
-                  <div className="grid gap-5 sm:grid-cols-2 pt-2">
+                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 pt-2">
                     {/* Property Access */}
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
@@ -1900,7 +1791,7 @@ export default function Users() {
 
                   {/* Advanced Roles (Admin Only) */}
                   {authRole === 'admin' && (
-                    <div className="grid gap-5 sm:grid-cols-2 pt-2">
+                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 pt-2">
                       <div className="space-y-2">
                         <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Final Approver</Label>
                         <DropdownMenu>

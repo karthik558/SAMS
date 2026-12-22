@@ -1,3 +1,4 @@
+import { InformationLinks } from "@/components/site/InformationLinks";
 import { hasSupabaseEnv, supabase } from "@/lib/supabaseClient";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -436,9 +437,10 @@ export default function Login() {
             </Button>
           </div>
 
-          <p className="mt-10 text-center text-xs text-muted-foreground">
-            © {currentYear} SAMS. All rights reserved.
-          </p>
+          <footer className="mt-8 space-y-3 text-center text-xs text-muted-foreground">
+            <InformationLinks />
+            <p>© {currentYear} SAMS Project</p>
+          </footer>
         </div>
       </div>
 

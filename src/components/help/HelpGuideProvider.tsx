@@ -69,8 +69,10 @@ export function HelpGuideProvider({ children }: { children: React.ReactNode }) {
   }, [activeGuide]);
 
   useEffect(() => {
-    if (activeStep?.route && location.pathname !== activeStep.route) {
-      navigate(activeStep.route);
+    if (!activeStep?.route) return;
+    const route = (location.pathname.startsWith("/demo/") ? "/demo" : "") + activeStep.route;
+    if (location.pathname !== route) {
+      navigate(route);
     }
   }, [activeStep?.route, location.pathname, navigate]);
 

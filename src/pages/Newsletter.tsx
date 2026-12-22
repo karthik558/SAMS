@@ -1,9 +1,9 @@
+import { EditorPage } from "@/components/layout/EditorPage";
 import { useEffect, useMemo, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import Breadcrumbs from "@/components/layout/Breadcrumbs";
@@ -29,7 +29,6 @@ export default function Newsletter() {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'published' | 'draft'>('all');
-  const [composeExpanded, setComposeExpanded] = useState(false);
 
   // Read role to enable admin actions
   const role = (() => {
@@ -62,9 +61,9 @@ export default function Newsletter() {
     }
   }, [isAdmin, statusFilter]);
 
-  const resetForm = () => { setEditing(null); setTitle(''); setBody(''); setPublished(true); setCategory('release_notes'); setComposeExpanded(false); };
+  const resetForm = () => { setEditing(null); setTitle(''); setBody(''); setPublished(true); setCategory('release_notes'); };
   const openCreate = () => { resetForm(); setOpen(true); };
-  const openEdit = (p: NewsletterPost) => { setEditing(p); setTitle(p.title); setBody(p.body); setPublished(p.published); setCategory(p.category || 'release_notes'); setComposeExpanded(false); setOpen(true); };
+  const openEdit = (p: NewsletterPost) => { setEditing(p); setTitle(p.title); setBody(p.body); setPublished(p.published); setCategory(p.category || 'release_notes'); setOpen(true); };
 
   const save = async () => {
     if (!title.trim() || !body.trim()) { toast.error('Title and content are required'); return; }
@@ -148,6 +147,54 @@ export default function Newsletter() {
       count: source.filter((p) => (p.category || 'release_notes') === c.key).length,
     }));
   }, [categories, posts, visiblePosts, isAdmin]);
+
+  if (open && isAdmin) return (
+    <EditorPage title={editing ? "Edit Post" : "New Post"} description="Write a newsletter update and choose when to publish it." onClose={() => setOpen(false)}>
+      <Card className="space-y-5 p-4 sm:p-6">
+        <Input
+          aria-label="Title" placeholder="Title"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          className="h-11 rounded-xl border-border/60 bg-muted/20"
+        />
+        <Textarea
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+          className="min-h-[280px]"
+          aria-label="Post content" placeholder="Write your update…"
+        />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="flex flex-col gap-2">
+            <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Category</span>
+            <Select value={category} onValueChange={setCategory}>
+              <SelectTrigger className="h-11 rounded-xl border-border/60 bg-muted/20">
+                <SelectValue placeholder="Pick a category" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  {categories.map((c) => (
+                    <SelectItem key={c.key} value={c.key}>
+                      {c.label}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </div>
+          <label className="mt-6 inline-flex items-center gap-2 text-sm sm:mt-0">
+            <input type="checkbox" checked={published} onChange={(e) => setPublished(e.target.checked)} />
+            <span>Publish immediately</span>
+          </label>
+        </div>
+      </Card>
+      <footer className="modal-footer">
+        <Button variant="outline" onClick={() => setOpen(false)}>
+          Cancel
+        </Button>
+        <Button onClick={save}>{editing ? "Save Changes" : "Create Post"}</Button>
+      </footer>
+    </EditorPage>
+  );
 
   return (
     <div className="space-y-8 md:space-y-10">
@@ -375,68 +422,6 @@ export default function Newsletter() {
         </div>
       </div>
 
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className={composeExpanded ? "sm:max-w-5xl" : "sm:max-w-xl"}>
-          <DialogHeader className="flex flex-row items-center justify-between gap-4 border-b border-border/60 pb-4">
-            <div className="space-y-1">
-              <DialogTitle>{editing ? "Edit Post" : "New Post"}</DialogTitle>
-              <DialogDescription className="text-sm">
-                Craft a concise update, add the highlights, and choose the destination feed.
-              </DialogDescription>
-            </div>
-            <div className="flex items-center gap-2">
-              <Button variant="ghost" size="sm" onClick={() => setComposeExpanded((prev) => !prev)}>
-                {composeExpanded ? "Collapse" : "Expand"}
-              </Button>
-            </div>
-          </DialogHeader>
-          <div className="grid gap-4">
-            <Input
-              placeholder="Title"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className="h-11 rounded-xl border-border/60 bg-muted/20"
-            />
-            <Textarea
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-              className={cn("min-h-[260px] rounded-xl border-border/60 bg-muted/10", composeExpanded && "min-h-[380px]")}
-              placeholder={
-                "Write your update…\n\nSuggestions:\n• Start with a headline summary.\n• Add context, timelines, and links.\n• Mention visual tweaks, performance metrics, or content shifts."
-              }
-            />
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="flex flex-col gap-2">
-                <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Category</span>
-                <Select value={category} onValueChange={setCategory}>
-                  <SelectTrigger className="h-11 rounded-xl border-border/60 bg-muted/20">
-                    <SelectValue placeholder="Pick a category" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      {categories.map((c) => (
-                        <SelectItem key={c.key} value={c.key}>
-                          {c.label}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-              </div>
-              <label className="mt-6 inline-flex items-center gap-2 text-sm sm:mt-0">
-                <input type="checkbox" checked={published} onChange={(e) => setPublished(e.target.checked)} />
-                <span>Publish immediately</span>
-              </label>
-            </div>
-          </div>
-          <DialogFooter className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-            <Button variant="outline" onClick={() => setOpen(false)}>
-              Cancel
-            </Button>
-            <Button onClick={save}>{editing ? "Save Changes" : "Create Post"}</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

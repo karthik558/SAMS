@@ -14,7 +14,7 @@ export function PermissionMatrix({ values, onChange, disabled }: { values: Recor
         const next = action.key === "v" && !value ? emptyGrant() : { ...grant, [action.key]: value };
         onChange({ ...values, [resource]: next });
       }} /></td>)}</tr>; })}</tbody></table></div>
-    <div className="flex gap-2"><Input aria-label="Custom page or feature key" placeholder="Custom key, e.g. stock_checks" value={customKey} disabled={disabled} onChange={event => setCustomKey(event.target.value.toLowerCase())} /><Button type="button" variant="outline" disabled={disabled || !validPermissionKey(customKey) || customKey in values} onClick={() => { onChange({ ...values, [customKey]: emptyGrant() }); setCustomKey(""); }}>Add permission</Button></div>
+    <div className="flex flex-col gap-2 sm:flex-row"><Input className="min-w-0" aria-label="Custom page or feature key" placeholder="Custom key, e.g. stock_checks" value={customKey} disabled={disabled} onChange={event => setCustomKey(event.target.value.toLowerCase())} /><Button type="button" variant="outline" disabled={disabled || !validPermissionKey(customKey) || customKey in values} onClick={() => { onChange({ ...values, [customKey]: emptyGrant() }); setCustomKey(""); }}>Add permission</Button></div>
     <p className="text-xs text-muted-foreground">Custom keys can be mapped to existing app controls with the permission checks. They do not create pages. Export rights control app download/print actions; visible information can still be copied.</p>
   </div>;
 }

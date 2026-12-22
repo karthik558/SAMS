@@ -1,9 +1,10 @@
+import { EditorPage } from "@/components/layout/EditorPage";
+import { QRCodeGenerator } from "@/components/qr/QRCodeGenerator";
 import { requirePermission } from "@/services/permissions";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useEffect, useMemo, useState } from "react";
-import QRCode from "qrcode";
 import { cn } from "@/lib/utils";
-import { composeQrWithLabel, generateQrPng, downloadDataUrl, printImagesAsLabels, printImagesOnA4Grid, LABEL_PRESETS } from "@/lib/qr";
+import { generateQrPng, downloadDataUrl, printImagesAsLabels, printImagesOnA4Grid, LABEL_PRESETS } from "@/lib/qr";
 import { EmptyState } from "@/components/common/EmptyState";
 import { FilterChips, type FilterChip } from "@/components/common/FilterChips";
 import { useConfirm } from "@/components/common/ConfirmDialog";
@@ -35,7 +36,6 @@ import { listAssets, type Asset } from "@/services/assets";
 import { getAccessiblePropertyIdsForCurrentUser } from "@/services/userAccess";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { getCurrentUserId, canUserEdit } from "@/services/permissions";
 import DateRangePicker, { type DateRange } from "@/components/ui/date-range-picker";
 import Breadcrumbs from "@/components/layout/Breadcrumbs";
@@ -93,6 +93,11 @@ const mockQRCodes = [
   }
 ];
 
+function renderLabel(code: { assetId: string; assetName?: string; property?: string }, options: { showName: boolean; showProperty: boolean; showCode: boolean }) {
+  const caption = [options.showName && code.assetName, options.showProperty && code.property].filter(Boolean).join(" · ");
+  return generateQrPng({ assetId: code.assetId, topText: caption || "SAMS", showCode: options.showCode });
+}
+
 export default function QRCodes() {
   const access = usePermissions();
   const confirm = useConfirm();
@@ -122,7 +127,7 @@ export default function QRCodes() {
   const [assets, setAssets] = useState<Asset[]>([]);
   const [allowedProps, setAllowedProps] = useState<Set<string>>(new Set());
   const [purging, setPurging] = useState(false);
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewImg, setPreviewImg] = useState<string | null>(null);
   const [previewTarget, setPreviewTarget] = useState<any>(null);
@@ -159,20 +164,11 @@ export default function QRCodes() {
 
   useEffect(() => {
     if (!bulkPrintOpen) return;
-    const sample = (codes.find((qr) => !qr.printed) || codes[0]) as any;
-    if (!sample?.asset_id) { setLabelPreview(null); return; }
+    const sample = codes.find(qr => !qr.printed) || codes[0];
+    setLabelPreview(null);
+    if (!sample?.assetId) return;
     let cancelled = false;
-    const base = ((import.meta as any)?.env?.VITE_PUBLIC_BASE_URL || "https://samsproject.in").replace(/\/$/, "");
-    QRCode.toDataURL(`${base}/assets/${sample.asset_id}`, { width: 512, margin: 1, errorCorrectionLevel: "H" }).then(async (raw) => {
-      const lines = [
-        bulkPrintOptions.showName ? sample.asset_name : "",
-        bulkPrintOptions.showProperty ? (sample.property || "") : "",
-      ].filter(Boolean).join(" · ");
-      const image = await composeQrWithLabel(raw, {
-        assetId: bulkPrintOptions.showCode ? sample.asset_id : "",
-        topText: lines || "SAMS",
-        hideBottomText: !bulkPrintOptions.showCode,
-      });
+    renderLabel(sample, bulkPrintOptions).then(image => {
       if (!cancelled) setLabelPreview(image);
     }).catch(() => { if (!cancelled) setLabelPreview(null); });
     return () => { cancelled = true; };
@@ -300,28 +296,7 @@ export default function QRCodes() {
         return;
       }
 
-      const images = await Promise.all(targets.map(async (code) => {
-        const base = (import.meta as any)?.env?.VITE_PUBLIC_BASE_URL || 'https://samsproject.in';
-        const normalizedBase = (base || '').replace(/\/$/, '');
-        const qrLink = `${normalizedBase}/assets/${code.asset_id}`;
-        
-        const rawQrDataUrl = await QRCode.toDataURL(qrLink, {
-            width: 512,
-            margin: 1,
-            color: { dark: '#000000', light: '#FFFFFF' },
-            errorCorrectionLevel: 'H'
-        });
-
-        const lines = [
-          bulkPrintOptions.showName ? code.asset_name : "",
-          bulkPrintOptions.showProperty ? (code.property || "") : "",
-        ].filter(Boolean).join(" · ");
-        return await composeQrWithLabel(rawQrDataUrl, {
-          assetId: bulkPrintOptions.showCode ? code.asset_id : "",
-          topText: lines || "SAMS",
-          hideBottomText: !bulkPrintOptions.showCode,
-        });
-      }));
+      const images = await Promise.all(targets.map(code => renderLabel(code, bulkPrintOptions)));
       const copies = Math.min(20, Math.max(1, Number(labelCopies) || 1));
       const repeated = images.flatMap((image) => Array.from({ length: copies }, () => image));
       const preset = LABEL_PRESETS.find((item) => item.id === labelPresetId) || LABEL_PRESETS[0];
@@ -484,7 +459,7 @@ export default function QRCodes() {
       list = list.filter(a => a.name.toLowerCase().includes(q) || a.id.toLowerCase().includes(q));
     }
     return list;
-  }, [assets, assetIdsWithQR, activePropertyIds, assetSearch]);
+  }, [assets, assetIdsWithQR, activePropertyIds, assetSearch, allowedProps]);
 
   const generateFromAsset = async (asset: Asset) => {
     try {
@@ -767,29 +742,42 @@ export default function QRCodes() {
     return <PageSkeleton />;
   }
 
+  if (assetPickerOpen) return (
+    <EditorPage title="Generate QR Code" description="Choose an asset without a QR code." onClose={() => setAssetPickerOpen(false)}>
+      <Card className="space-y-4 p-4 sm:p-6">
+        <Input
+          aria-label="Find an asset"
+          placeholder="Search assets by name or ID..."
+          value={assetSearch}
+          onChange={(e) => setAssetSearch(e.target.value)}
+        />
+        <div className="divide-y">
+          {availableAssets.length === 0 && (
+            <EmptyState icon={Package} title="No matching assets" description="Try another name or ID. Assets with a QR code are excluded." />
+          )}
+          {availableAssets.map(a => (
+            <div key={a.id} className="flex items-center justify-between gap-3 py-3">
+              <div className="min-w-0 break-words">
+                <div className="font-semibold">{a.name}</div>
+                <div className="text-sm text-muted-foreground">{a.id} · {propertyLabel(a.property)}</div>
+              </div>
+              <Button variant="outline" onClick={() => generateFromAsset(a)}>Generate</Button>
+            </div>
+          ))}
+        </div>
+      </Card>
+    </EditorPage>
+  );
+
+  if (showGenerator && selectedAsset) return (
+    <EditorPage title="Regenerate QR Code" description="Prepare a new label for this asset." onClose={() => setShowGenerator(false)}>
+      <QRCodeGenerator assetId={selectedAsset.id} assetName={selectedAsset.name} propertyName={propertyLabel(selectedAsset.property)} />
+    </EditorPage>
+  );
+
   return (
     <div className="space-y-6">
-        {/* Asset Picker Dialog */}
-        <Dialog open={bulkPrintOpen} onOpenChange={(open) => {
-          setBulkPrintOpen(open);
-          if (open) {
-            const sample = (codes.find((qr) => !qr.printed) || codes[0]) as any;
-            if (!sample) { setLabelPreview(null); return; }
-            const base = ((import.meta as any)?.env?.VITE_PUBLIC_BASE_URL || "https://samsproject.in").replace(/\/$/, "");
-            QRCode.toDataURL(`${base}/assets/${sample.asset_id}`, { width: 512, margin: 1, errorCorrectionLevel: "H" }).then(async (raw) => {
-              const lines = [
-                bulkPrintOptions.showName ? sample.asset_name : "",
-                bulkPrintOptions.showProperty ? (sample.property || "") : "",
-              ].filter(Boolean).join(" · ");
-              const image = await composeQrWithLabel(raw, {
-                assetId: bulkPrintOptions.showCode ? sample.asset_id : "",
-                topText: lines || "SAMS",
-                hideBottomText: !bulkPrintOptions.showCode,
-              });
-              setLabelPreview(image);
-            }).catch(() => setLabelPreview(null));
-          }
-        }}>
+        <Dialog open={bulkPrintOpen} onOpenChange={setBulkPrintOpen}>
           <DialogContent className="sm:max-w-lg">
             <DialogHeader>
               <DialogTitle>Label preview</DialogTitle>
@@ -840,47 +828,14 @@ export default function QRCodes() {
           </DialogContent>
         </Dialog>
 
-        <Dialog open={assetPickerOpen} onOpenChange={setAssetPickerOpen}>
-          <DialogContent className="sm:max-w-xl">
-            <DialogHeader>
-              <DialogTitle>Select an asset to generate a QR</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-3">
-              <Input
-                placeholder="Search assets by name or ID..."
-                value={assetSearch}
-                onChange={(e) => setAssetSearch(e.target.value)}
-              />
-              <div className="text-xs text-muted-foreground">
-                Showing assets without an existing QR{activePropertyIds.size ? ' at active properties' : ''}.
-              </div>
-              <ScrollArea className="h-72 border rounded-md">
-                <div className="p-2 space-y-2">
-                  {availableAssets.length === 0 && (
-                    <EmptyState className="border-0 bg-transparent" icon={Package} title="No assets available" description="Every asset in this view already has a QR code." />
-                  )}
-                  {availableAssets.map((a) => (
-                    <div key={a.id} className="flex items-center justify-between gap-3 p-2 rounded-md border bg-background">
-                      <div>
-                        <div className="font-medium">{a.name}</div>
-                        <div className="text-xs text-muted-foreground">{a.id} • {a.property}</div>
-                      </div>
-                      <Button size="sm" onClick={() => generateFromAsset(a)}>Select</Button>
-                    </div>
-                  ))}
-                </div>
-              </ScrollArea>
-            </div>
-          </DialogContent>
-        </Dialog>
 
     <Breadcrumbs items={[{ label: "Dashboard", to: "/" }, { label: "QR Codes" }]} />
     <div className="page-intro">
       <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="heading-xl">QR Code Management</h1>
+          <h1 className="heading-xl">QR Codes</h1>
           <p className="mt-2 max-w-2xl text-muted-foreground">
-            Generate, manage, and print QR codes for asset tracking
+            Create labels for your assets, preview codes and print in batches.
           </p>
         </div>
         <div className="flex gap-2 flex-wrap">
@@ -926,12 +881,9 @@ export default function QRCodes() {
           ))}
         </div>
 
-        <Card className="rounded-2xl border border-border/60 bg-card shadow-sm min-w-0">
-          <CardHeader className="space-y-1">
-            <CardTitle>QR Code Insights</CardTitle>
-            <CardDescription>Recent trends and status breakdowns</CardDescription>
-          </CardHeader>
-          <CardContent>
+        <details className="min-w-0 rounded-xl border bg-card">
+          <summary className="cursor-pointer p-4 font-semibold sm:px-6">Generation trends and print status</summary>
+          <div className="px-4 pb-5 sm:px-6">
             <div className="grid gap-4 lg:grid-cols-[1.4fr,1fr]">
               <div className="rounded-xl border border-border/60 bg-muted/20 p-4">
                 <h3 className="text-sm font-semibold text-muted-foreground mb-3">Monthly generation trend</h3>
@@ -1001,13 +953,13 @@ export default function QRCodes() {
                 </div>
               </div>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </details>
 
         {/* Filters and Search */}
         <Card className="rounded-2xl border border-border/70 bg-card shadow-sm">
           <CardHeader>
-            <div className="flex items-start justify-between gap-4">
+            <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
                 <CardTitle>QR Code Inventory</CardTitle>
                 <CardDescription>
@@ -1018,6 +970,7 @@ export default function QRCodes() {
                 <Button
                   variant="ghost"
                   size="sm"
+                  aria-pressed={viewMode === "grid"}
                   onClick={() => setViewMode('grid')}
                   aria-label="Grid view"
                   className={cn(
@@ -1033,6 +986,7 @@ export default function QRCodes() {
                 <Button
                   variant="ghost"
                   size="sm"
+                  aria-pressed={viewMode === "list"}
                   onClick={() => setViewMode('list')}
                   aria-label="List view"
                   className={cn(
@@ -1128,82 +1082,34 @@ export default function QRCodes() {
             <CardContent className="p-8 text-center text-sm text-muted-foreground">No QR codes match your filters. Clear filters or generate new codes.</CardContent>
           </Card>
         ) : viewMode === 'grid' ? (
-          <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-4">
             {sortedQRCodes.map((qrCode) => (
             <Card
               key={qrCode.id}
-              className={`hover:shadow-medium transition-shadow ${highlightId === qrCode.id ? "ring-2 ring-primary" : ""}`}
+              className={cn("min-w-0", highlightId === qrCode.id && "ring-2 ring-primary")}
             >
-      <CardHeader className="pb-2">
-                <div className="flex items-start justify-between">
-                  <div>
-        <CardTitle className="text-sm sm:text-base">{qrCode.assetName}</CardTitle>
-        <CardDescription className="text-[11px] sm:text-xs">{qrCode.assetId}</CardDescription>
-                  </div>
-                  <QrCode className="h-6 w-6 text-muted-foreground" />
-                </div>
-              </CardHeader>
-              
-              <CardContent className="space-y-4">
-                {/* Property and Status */}
+              <CardContent className="space-y-4 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <Building2 className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm text-muted-foreground">{qrCode.property}</span>
-                  </div>
-                  <div className="shrink-0">{getStatusBadge(qrCode.status, qrCode.printed)}</div>
+                  <span className="font-mono text-xs font-semibold">{qrCode.assetId}</span>
+                  {getStatusBadge(qrCode.status, qrCode.printed)}
                 </div>
-
-                {/* Generated Date */}
-                <div className="text-xs text-muted-foreground">
-                  Generated: {qrCode.generatedDate}
+                <button type="button" aria-label={`Preview QR for ${qrCode.assetId}`} onClick={() => openPreview(qrCode)}
+                  className="flex w-full items-center justify-center rounded-xl border bg-muted/30 p-3 hover:border-primary focus-visible:ring-2 focus-visible:ring-ring">
+                  {qrCode.imageUrl || computedImages[qrCode.id] ? (
+                    <img src={qrCode.imageUrl || computedImages[qrCode.id]} alt="" className="size-40 rounded-lg bg-white object-contain" />
+                  ) : <QrCode className="size-40 p-12 text-muted-foreground" />}
+                </button>
+                <div className="break-words">
+                  <h2 className="font-semibold">{qrCode.assetName}</h2>
+                  <p className="text-sm text-muted-foreground">{propertyLabel(qrCode.property)} · {qrCode.generatedDate}</p>
                 </div>
-
-                {/* QR Code Preview */}
-          <div className="flex justify-center p-4 bg-muted/30 rounded-lg relative z-0">
-                    <div
-            className="group w-32 h-32 bg-background border-2 border-border rounded flex items-center justify-center overflow-hidden cursor-zoom-in"
-                      onClick={() => openPreview(qrCode)}
-                    >
-                      { (qrCode.imageUrl || computedImages[qrCode.id]) ? (
-                        <img
-                          src={qrCode.imageUrl || computedImages[qrCode.id]}
-                          alt={`QR ${qrCode.assetId}`}
-                          className="max-w-full max-h-full object-contain transition-transform duration-200 group-hover:scale-110"
-                        />
-                      ) : (
-                        <QrCode className="h-16 w-16 text-muted-foreground" />
-                      ) }
-                    </div>
-                  </div>
-
-                {/* Actions */}
-          <div className="relative z-10 mt-1 grid grid-cols-1 sm:grid-cols-2 items-stretch gap-2">
-            {(role==='admin') && (
-       <Button
-                  size="sm"
-                  variant="outline"
-      onClick={() => handleGenerateForAsset({ id: qrCode.assetId, name: qrCode.assetName || qrCode.assetId, property: qrCode.property })}
-      className="gap-2 w-full justify-center"
-                >
-                  <QrCode className="h-4 w-4" />
-                  Regenerate
-                </Button>
-                )}
-                      <Button
-                  size="sm"
-                  variant="outline"
-      className="gap-2 w-full justify-center"
-                  onClick={() => { setDlSingleTarget(qrCode); setDlSingleFmt('png'); setDlSingleOpen(true); }}
-                >
-                  <Download className="h-4 w-4" />
-                  Download
-                </Button>
-       <Button
-                  size="sm"
-                  variant="outline"
-      className="gap-2 w-full justify-center"
-                  onClick={async () => {
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2">
+                  <Button size="sm" variant="outline" disabled={!access.can("qrcodes", "export")}
+                    onClick={() => { setDlSingleTarget(qrCode); setDlSingleFmt("png"); setDlSingleOpen(true); }}>
+                    <Download /> Download
+                  </Button>
+                  <Button size="sm" variant="outline" disabled={!access.can("qrcodes", "export")}
+                    onClick={async () => {
                       try {
                         let dataUrl = qrCode.imageUrl;
                         if (!dataUrl) dataUrl = await generateQrPng(qrCode);
@@ -1213,7 +1119,6 @@ export default function QRCodes() {
                         if (hasSupabaseEnv) { await updateQRCode(qrCode.id, { printed: true } as any); }
                         setCodes(prev => prev.map(c => c.id === qrCode.id ? { ...c, printed: true } : c));
                         toast.success(`Opened print for ${qrCode.assetName}`);
-                        await logActivity('qr_printed', `Printed QR for ${qrCode.assetName} (${qrCode.assetId})`);
                         await logActivity('qr_printed', `Printed QR for ${qrCode.assetName} (${qrCode.assetId})`, actor);
                         await addNotification({ title: 'QR printed', message: `${qrCode.assetName} (${qrCode.assetId}) QR sent to printer`, type: 'qr' });
                       } catch (e) {
@@ -1225,6 +1130,11 @@ export default function QRCodes() {
                     <Printer className="h-4 w-4" />
                     Print
                   </Button>
+                  {role === "admin" && access.can("qrcodes", "create") && (
+                    <Button size="sm" variant="ghost" className="col-span-full" onClick={() => handleGenerateForAsset(qrCode)}>
+                      <QrCode /> Regenerate
+                    </Button>
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -1245,10 +1155,10 @@ export default function QRCodes() {
               </TableHeader>
               <TableBody>
                 {sortedQRCodes.map((qrCode) => (
-                  <TableRow key={qrCode.id}>
+                  <TableRow key={qrCode.id} className="hover:bg-transparent">
                     <TableCell className="font-medium flex items-center gap-3">
-                      <div
-                        className="w-12 h-12 bg-muted/40 rounded border flex items-center justify-center cursor-zoom-in overflow-hidden"
+                      <button type="button" aria-label={`Preview QR for ${qrCode.assetId}`}
+                        className="grid size-14 shrink-0 place-items-center rounded-lg border bg-white p-1 hover:border-primary"
                         onClick={() => openPreview(qrCode)}
                       >
                         {(qrCode.imageUrl || computedImages[qrCode.id]) ? (
@@ -1256,7 +1166,7 @@ export default function QRCodes() {
                         ) : (
                           <QrCode className="h-6 w-6 text-muted-foreground" />
                         )}
-                      </div>
+                      </button>
                       {qrCode.assetName}
                     </TableCell>
                     <TableCell>{qrCode.assetId}</TableCell>
@@ -1299,49 +1209,33 @@ export default function QRCodes() {
 
         {/* QR Preview Dialog */}
         <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
-          <DialogContent className="sm:max-w-md p-0 gap-0">
-            <div className="relative flex flex-col items-center justify-center p-8 pb-6">
-              <div className="absolute inset-0 bg-gradient-to-b from-primary/5 to-transparent" />
-              
-              {/* QR Container */}
-              <div className="relative z-10 mb-6 rounded-2xl bg-white p-4 shadow-lg ring-1 ring-black/5 transition-transform hover:scale-105 duration-300">
-                {previewImg ? (
-                  <img
-                    src={previewImg}
-                    alt={previewMeta ? `QR for ${previewMeta.assetId}` : 'QR'}
-                    className="h-48 w-48 object-contain"
-                  />
-                ) : (
-                  <div className="flex h-48 w-48 items-center justify-center rounded-xl bg-muted/20">
-                    <QrCode className="h-12 w-12 text-muted-foreground/50" />
-                  </div>
-                )}
+          <DialogContent className="sm:max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>QR code preview</DialogTitle>
+              <DialogDescription>Scan the code to open the asset record.</DialogDescription>
+            </DialogHeader>
+            <div className="grid items-center gap-5 sm:grid-cols-[15rem_minmax(0,1fr)]">
+              <div className="mx-auto w-full max-w-[13rem] rounded-xl border bg-white p-2 sm:max-w-none">
+                {previewImg && <img src={previewImg} alt={`QR for ${previewMeta?.assetId}`} className="aspect-square w-full object-contain" />}
               </div>
-
-              {/* Asset Info */}
               {previewMeta && (
-                <div className="relative z-10 text-center space-y-1.5">
-                  <h3 className="text-xl font-bold tracking-tight text-foreground">
-                    {previewMeta.assetName}
-                  </h3>
-                  <p className="text-sm font-medium text-muted-foreground font-mono bg-muted/50 px-2 py-0.5 rounded-md inline-block">
-                    {previewMeta.assetId}
-                  </p>
-                  {previewMeta.property && (
-                    <p className="text-sm text-muted-foreground flex items-center justify-center gap-1.5 pt-1">
-                      <Building2 className="h-3.5 w-3.5" />
-                      {previewMeta.property}
-                    </p>
-                  )}
+                <div className="min-w-0 space-y-3 break-words">
+                  <div>
+                    <h3 className="text-lg font-bold">{previewMeta.assetName}</h3>
+                    <code className="text-sm text-muted-foreground">{previewMeta.assetId}</code>
+                  </div>
+                  <dl className="divide-y border-y text-sm">
+                    <div className="flex justify-between gap-3 py-2"><dt className="text-muted-foreground">Property</dt><dd>{propertyLabel(previewMeta.property || "") || "—"}</dd></div>
+                    <div className="flex justify-between gap-3 py-2"><dt className="text-muted-foreground">Generated</dt><dd>{previewMeta.generatedDate}</dd></div>
+                  </dl>
+                  {getStatusBadge(previewMeta.status || "Generated", !!previewMeta.printed)}
                 </div>
               )}
             </div>
-
-            {/* Footer Actions */}
-            <div className="bg-muted/30 p-4 grid grid-cols-2 gap-3 border-t border-border/50">
+            <div className="modal-footer">
                <Button 
                  variant="outline" 
-                 className="w-full bg-background hover:bg-accent/50 border-border/60"
+                 disabled={!access.can("qrcodes", "export")}
                  onClick={() => {
                    if (previewTarget) {
                      setDlSingleTarget(previewTarget);
@@ -1354,7 +1248,7 @@ export default function QRCodes() {
                  Download
                </Button>
                <Button 
-                 className="w-full transition-all"
+                 disabled={!access.can("qrcodes", "export")}
                  onClick={async () => {
                    if (previewTarget) {
                      try {

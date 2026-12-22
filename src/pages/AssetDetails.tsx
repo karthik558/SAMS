@@ -81,15 +81,15 @@ function DetailField({ label, value }: { label: string; value?: ReactNode }) {
   return (
     <div className="grid min-h-11 grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-baseline gap-3 py-2.5">
       <dt className="break-words text-sm leading-5 text-muted-foreground">{label}</dt>
-      <dd className="break-words text-sm font-medium leading-5">{value === "" ? "Not recorded" : value ?? "Not recorded"}</dd>
+      <dd className="[overflow-wrap:anywhere] text-sm font-semibold leading-5">{value === "" ? "Not recorded" : value ?? "Not recorded"}</dd>
     </div>
   );
 }
 
 function DetailSection({ id, title, children }: { id?: string; title: string; children: ReactNode }) {
   return (
-    <section id={id} tabIndex={id ? -1 : undefined} className="min-w-0 border-t-2 border-primary/30 pt-4 target:border-primary">
-      <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
+    <section id={id} tabIndex={id ? -1 : undefined} className="min-w-0 scroll-mt-5 rounded-xl border bg-card px-4 py-3 shadow-soft target:border-primary sm:px-5 sm:py-4">
+      <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
       <dl className="mt-2 divide-y divide-border/70">{children}</dl>
     </section>
   );
@@ -123,7 +123,7 @@ function AssetFooter({ asset, notes, showCreator, propertyCode }: {
         <div className="grid gap-6 border-b pb-6 md:grid-cols-2 md:gap-x-12">
           {asset && (
             <section>
-              <h2 className="text-xl font-semibold tracking-tight">Catalogue record</h2>
+              <h2 className="text-lg font-semibold tracking-tight">Catalogue record</h2>
               <dl className="mt-2 divide-y divide-border/70">
                 <DetailField label="Added to catalogue" value={formatDate(asset.created_at)} />
                 {showCreator && <DetailField label="Added by" value={creator} />}
@@ -136,13 +136,13 @@ function AssetFooter({ asset, notes, showCreator, propertyCode }: {
             <div className="space-y-5">
               {asset?.description?.trim() && (
                 <section>
-                  <h2 className="mb-2 text-xl font-semibold tracking-tight">Description</h2>
+                  <h2 className="mb-2 text-lg font-semibold tracking-tight">Description</h2>
                   <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">{asset.description}</p>
                 </section>
               )}
               {notes && (
                 <section>
-                  <h2 className="mb-2 text-xl font-semibold tracking-tight">Notes from the QR label</h2>
+                  <h2 className="mb-2 text-lg font-semibold tracking-tight">Notes from the QR label</h2>
                   <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">{notes}</p>
                 </section>
               )}
@@ -248,10 +248,10 @@ export default function AssetDetails() {
       }
     >
       <Helmet><title>{assetName} | SAMS</title></Helmet>
-      <section className="border-b bg-primary/[0.05]" aria-labelledby="asset-title">
-        <div className="site-container space-y-5 py-8 sm:py-12 lg:py-14">
+      <section className="border-b bg-card" aria-labelledby="asset-title">
+        <div className="site-container flex flex-wrap items-center justify-between gap-5 py-6 sm:py-8">
           <div className="min-w-0 space-y-3">
-            <h1 id="asset-title" className="site-heading break-words">{assetName}</h1>
+            <h1 id="asset-title" className="break-words text-2xl font-bold tracking-tight sm:text-3xl">{assetName}</h1>
             <div className="flex flex-wrap items-center gap-3">
               <span className="inline-flex max-w-full items-center gap-1 rounded-lg border border-border bg-card pl-3">
                 <code className="break-all text-sm font-medium">{asset?.id || id}</code>
@@ -276,7 +276,7 @@ export default function AssetDetails() {
               </span>
               {asset && (
                 <Button asChild variant="ghost" className="min-h-11 px-3">
-                  <a href="#asset-status">View status <ArrowDown aria-hidden="true" /></a>
+                  <a href="#asset-status">{readableLabel(asset.status) || "View status"} <ArrowDown aria-hidden="true" /></a>
                 </Button>
               )}
             </div>
@@ -290,11 +290,11 @@ export default function AssetDetails() {
         </div>
       </section>
 
-      <div className="bg-card">
-        <div className="site-container space-y-7 py-7 sm:space-y-9 sm:py-10">
+      <div className="bg-background">
+        <div className="site-container space-y-5 py-5 sm:py-7">
           {asset ? (
             <>
-              <div className="grid items-start gap-7 md:grid-cols-2 md:gap-x-12 md:gap-y-9">
+              <div className="grid items-start gap-5 md:grid-cols-2">
                 <DetailSection id="asset-status" title="Asset information">
                   <DetailField label="Status" value={readableLabel(asset.status)} />
                   <DetailField label="Condition" value={conditionLabel} />

@@ -1,9 +1,8 @@
 import { requirePermission } from "@/services/permissions";
-import { useState, useRef } from "react";
-import QRCode from "qrcode";
-import { composeQrWithLabel, downloadDataUrl, printImagesOnA4Grid } from "@/lib/qr";
+import { useState } from "react";
+import { generateQrPng, downloadDataUrl, printImagesOnA4Grid } from "@/lib/qr";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { QrCode, Download, Printer, Copy } from "lucide-react";
@@ -24,32 +23,12 @@ export function QRCodeGenerator({
 }: QRCodeGeneratorProps) {
   const [qrCodeUrl, setQrCodeUrl] = useState<string>("");
   const [isGenerating, setIsGenerating] = useState(false);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+
 
   const generateQRCode = async () => {
     setIsGenerating(true);
     try {
-      // Build a direct link URL for the QR payload (so scanners open the page directly)
-      const base = (import.meta as any)?.env?.VITE_PUBLIC_BASE_URL || 'https://samsproject.in';
-      const normalizedBase = (base || '').replace(/\/$/, '');
-      const qrLink = `${normalizedBase}/assets/${assetId}`;
-
-      const rawQrDataUrl = await QRCode.toDataURL(qrLink, {
-        width: 512,
-        margin: 1,
-        color: {
-          dark: '#000000',
-          light: '#FFFFFF'
-        },
-        errorCorrectionLevel: 'H'
-      });
-      
-      const composed = await composeQrWithLabel(rawQrDataUrl, {
-        assetId,
-        topText: '',
-        hideBottomText: true
-      });
-
+      const composed = await generateQrPng({ assetId });
       setQrCodeUrl(composed);
       onGenerated?.(composed);
       toast.success("QR code generated successfully!");
@@ -101,19 +80,10 @@ export function QRCodeGenerator({
   };
 
   return (
-    <Card className="overflow-hidden border-border/60 shadow-lg">
-      <CardHeader className="border-b border-border/40 bg-muted/20 pb-4">
-        <CardTitle className="flex items-center gap-2 text-xl">
-          <QrCode className="h-5 w-5 text-primary" />
-          QR Code Generator
-        </CardTitle>
-        <CardDescription>
-          Generate a unique QR code for this asset
-        </CardDescription>
-      </CardHeader>
+    <Card>
       <CardContent className="p-6 space-y-6">
         {/* Asset Information */}
-        <div className="rounded-xl border border-border/50 bg-card p-4 shadow-sm">
+        <div className="break-words">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="space-y-1">
               <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Asset ID</Label>
@@ -135,7 +105,7 @@ export function QRCodeGenerator({
           <Button 
             onClick={generateQRCode} 
             disabled={isGenerating} 
-            className="w-full h-12 text-base gap-2 shadow-md transition-all hover:shadow-lg"
+            className="w-full sm:w-auto"
           >
             <QrCode className="h-5 w-5" />
             {isGenerating ? "Generating..." : "Generate QR Code"}
@@ -145,7 +115,7 @@ export function QRCodeGenerator({
         {/* QR Code Display */}
         {qrCodeUrl && (
           <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <div className="flex flex-col items-center justify-center gap-6 rounded-2xl border border-border/50 bg-muted/10 p-8">
+            <div className="flex flex-col items-center justify-center gap-6 border-t pt-5 sm:flex-row">
               <div className="relative rounded-xl bg-white p-4 shadow-sm ring-1 ring-black/5">
                 <img 
                   src={qrCodeUrl} 

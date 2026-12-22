@@ -1,6 +1,6 @@
 export const ACCENT_COLORS = [
-  { id: 'blue', label: 'Cobalt (Default)', dark: '215 100% 74%', value: '222 78% 47%', hover: '224 75% 40%', light: '218 100% 96%', foreground: '224 72% 35%' },
-  { id: 'orange', label: 'Terracotta', dark: '18 90% 74%', value: '16 58% 40%', hover: '16 58% 33%', light: '18 80% 95%', foreground: '16 52% 31%' },
+  { id: 'orange', label: 'Orange (Default)', dark: '18 90% 74%', value: '16 58% 40%', hover: '16 58% 33%', light: '18 80% 95%', foreground: '16 52% 31%' },
+  { id: 'blue', label: 'Cobalt', dark: '215 100% 74%', value: '222 78% 47%', hover: '224 75% 40%', light: '218 100% 96%', foreground: '224 72% 35%' },
   { id: 'green', label: 'Emerald', dark: '161 66% 63%', value: '164 84% 26%', hover: '164 84% 21%', light: '160 65% 94%', foreground: '164 80% 20%' },
   { id: 'violet', label: 'Royal Violet', dark: '262 90% 79%', value: '262 72% 49%', hover: '262 72% 40%', light: '262 83% 96%', foreground: '262 58% 33%' },
   { id: 'rose', label: 'Rose Red', dark: '346 90% 76%', value: '346 80% 41%', hover: '346 80% 34%', light: '346 87% 96%', foreground: '346 62% 31%' },
@@ -20,7 +20,9 @@ export const DARK_LEVELS = [
 export function applyTheme() {
   const root = document.documentElement;
   const dark = root.classList.contains('dark');
-  const accentId = localStorage.getItem('theme_accent');
+  // The sign-in screens use the brand accent. Keep the workspace choice intact.
+  const login = /^\/(demo\/)?login\/*$/i.test(window.location.pathname);
+  const accentId = login ? null : localStorage.getItem('theme_accent');
   const accent = ACCENT_COLORS.find(color => color.id === accentId) ?? ACCENT_COLORS[0];
   const levelId = localStorage.getItem('theme_dark_level');
   const level = DARK_LEVELS.find(item => item.id === levelId) ?? DARK_LEVELS[0];

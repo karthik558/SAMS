@@ -8,6 +8,7 @@ import Approvals from "@/pages/Approvals";
 import Tickets from "@/pages/Tickets";
 import Reports from "@/pages/Reports";
 import Users from "@/pages/Users";
+import Help from "@/pages/Help";
 import Status from "@/pages/Status";
 import Settings from "@/pages/Settings";
 import NotFound from "@/pages/NotFound";
@@ -40,6 +41,7 @@ export default function DemoAppRouter() {
           <Route path="tickets" element={<Tickets />} />
           <Route path="newsletter" element={<Newsletter />} />
           <Route path="users" element={<Users />} />
+          <Route path="help" element={<Help />} />
           <Route path="status" element={<Status />} />
           <Route path="settings" element={<Settings />} />
           <Route path="*" element={<NotFound />} />

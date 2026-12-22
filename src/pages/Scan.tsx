@@ -613,19 +613,26 @@ export default function Scan() {
         </DialogContent>
       </Dialog>
       <Sheet open={Boolean(hit)} onOpenChange={(open) => { if (!open) { setHit(null); void start(); } }}>
-        <SheetContent side="right" className="w-full sm:max-w-md">
+        <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md">
           <SheetHeader>
-            <SheetTitle>{hit?.asset?.name || hit?.id || "Scanned code"}</SheetTitle>
+            <SheetTitle className="break-words pr-6">{hit?.asset?.name || hit?.id || "Scanned code"}</SheetTitle>
             <SheetDescription>{hit?.asset ? "Matched from the catalogue." : "No catalogue record matched this code."}</SheetDescription>
           </SheetHeader>
           {hit ? (
             <div className="mt-6 space-y-4 text-sm">
-              <div className="rounded-xl border border-border/70 bg-muted/30 p-4">
-                <p className="font-mono text-xs text-muted-foreground">{hit.id}</p>
-                <p className="mt-2">Location: {hit.asset?.location || "Not recorded"}</p>
-                <p>Status: {hit.asset?.status || "Unknown"}</p>
-                <p>Property: {hit.asset?.property || "Not recorded"}</p>
-              </div>
+              <dl className="divide-y rounded-xl border bg-card px-4">
+                {[
+                  ["Asset ID", hit.id],
+                  ["Status", hit.asset?.status],
+                  ["Property", hit.asset?.property],
+                  ["Location", hit.asset?.location],
+                ].map(([label, value]) => (
+                  <div key={label} className="grid grid-cols-[5rem_minmax(0,1fr)] gap-3 py-3">
+                    <dt className="text-muted-foreground">{label}</dt>
+                    <dd className="break-words font-semibold">{value || "Not recorded"}</dd>
+                  </div>
+                ))}
+              </dl>
               <div className="flex flex-wrap gap-2">
                 <Button onClick={() => navigate(`${routePrefix}/assets/${encodeURIComponent(hit.id)}`)}>Open asset</Button>
                 <Button variant="outline" onClick={() => navigate(`${isDemoMode() ? "/demo" : ""}/tickets?asset=${encodeURIComponent(hit.id)}`)}>Raise ticket</Button>

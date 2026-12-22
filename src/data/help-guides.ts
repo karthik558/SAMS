@@ -45,7 +45,7 @@ export const helpGuides: HelpGuide[] = [
       },
       {
         title: "Launch the Add Asset form",
-        description: "Click the Add Asset button in the header. A drawer or page section will open with the asset form.",
+        description: "Click the Add Asset button in the header. The Add New Asset page opens.",
         tip: "If you do not see the button, confirm your role has edit access or request it from an administrator.",
       },
       {
