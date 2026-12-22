@@ -376,7 +376,7 @@ export default function Newsletter() {
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className={cn("w-[calc(100vw-2rem)] rounded-2xl border border-border/60 bg-card/95 shadow-xl", composeExpanded ? "sm:max-w-5xl" : "sm:max-w-xl")}>
+        <DialogContent className={composeExpanded ? "sm:max-w-5xl" : "sm:max-w-xl"}>
           <DialogHeader className="flex flex-row items-center justify-between gap-4 border-b border-border/60 pb-4">
             <div className="space-y-1">
               <DialogTitle>{editing ? "Edit Post" : "New Post"}</DialogTitle>

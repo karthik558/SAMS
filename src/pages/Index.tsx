@@ -55,10 +55,9 @@ import { listNewsletterPosts, type NewsletterPost } from "@/services/newsletter"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { DashboardSkeleton } from "@/components/ui/page-skeletons";
-import { ResponsiveContainer, AreaChart, Area, CartesianGrid, XAxis, YAxis, Tooltip, Line } from "recharts";
+import { ResponsiveContainer, ComposedChart, Area, CartesianGrid, XAxis, YAxis, Tooltip, Line } from "recharts";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 type TicketSummary = {
   total: number;
@@ -70,7 +69,6 @@ type TicketSummary = {
   awaitingAssignment: number;
   slaRisk: number;
   byPriority: Record<"low" | "medium" | "high" | "urgent", number>;
-  topAssignees: Array<{ id: string; label: string; count: number }>;
   averageResolutionHours: number | null;
 };
 
@@ -84,7 +82,6 @@ const emptyTicketSummary: TicketSummary = {
   awaitingAssignment: 0,
   slaRisk: 0,
   byPriority: { low: 0, medium: 0, high: 0, urgent: 0 },
-  topAssignees: [],
   averageResolutionHours: null,
 };
 
@@ -230,7 +227,6 @@ const Index = () => {
   const monthlyChange = describeMonthlyChange(metrics.monthlyPurchases, metrics.monthlyPurchasesPrev);
   const hour = new Date().getHours();
   const salutation = hour < 12 ? 'Good Morning' : hour >= 18 ? 'Good Evening' : 'Good Afternoon';
-  const greeting = `${salutation}${firstName ? `, ${firstName}` : ''}`;
 
   const handleImportFile = async (file: File) => {
     if (!file) return;
@@ -410,11 +406,11 @@ const Index = () => {
   }, [ticketMonthlyTrend]);
 
   const priorityBreakdown = useMemo(() => {
-    const order: Array<{ key: keyof TicketSummary['byPriority']; label: string; barClass: string }> = [
-      { key: 'urgent', label: 'Urgent', barClass: 'bg-[hsl(339,90%,51%)]' },
-      { key: 'high', label: 'High', barClass: 'bg-[hsl(31,97%,55%)]' },
-      { key: 'medium', label: 'Medium', barClass: 'bg-[hsl(221,83%,53%)]' },
-      { key: 'low', label: 'Low', barClass: 'bg-[hsl(191,91%,46%)]' },
+    const order: Array<{ key: keyof TicketSummary['byPriority']; label: string }> = [
+      { key: 'urgent', label: 'Urgent' },
+      { key: 'high', label: 'High' },
+      { key: 'medium', label: 'Medium' },
+      { key: 'low', label: 'Low' },
     ];
     const total = order.reduce((sum, item) => sum + (ticketSummary.byPriority[item.key] || 0), 0);
     return order.map((item) => {
@@ -643,15 +639,7 @@ const Index = () => {
   }, []);
 
   useEffect(() => {
-    const hydrateTicketInsights = (tickets: Ticket[], users: AppUser[]) => {
-      const userLabelLookup = new Map<string, string>();
-      users.forEach((u) => {
-        if (!u) return;
-        const label = (u.name || u.email || u.id || "User").toString();
-        if (u.id) userLabelLookup.set(String(u.id), label);
-        if (u.email) userLabelLookup.set(String(u.email), label);
-      });
-
+    const hydrateTicketInsights = (tickets: Ticket[]) => {
       let assignedToMe = 0;
       let awaitingAssignment = 0;
       let slaRisk = 0;
@@ -659,7 +647,6 @@ const Index = () => {
       let totalResolutionHours = 0;
       const statusTally = { open: 0, inProgress: 0, resolved: 0, closed: 0 };
       const byPriority: Record<"low" | "medium" | "high" | "urgent", number> = { low: 0, medium: 0, high: 0, urgent: 0 };
-      const assigneeCounts = new Map<string, number>();
 
       const nowTs = Date.now();
       tickets.forEach((ticket) => {
@@ -685,11 +672,6 @@ const Index = () => {
 
         if (!ticket.assignee && (ticket.status === "open" || ticket.status === "in_progress")) {
           awaitingAssignment += 1;
-        }
-
-        if (ticket.assignee) {
-          const key = String(ticket.assignee);
-          assigneeCounts.set(key, (assigneeCounts.get(key) || 0) + 1);
         }
 
         if (ticket.slaDueAt) {
@@ -726,15 +708,6 @@ const Index = () => {
       if (currentIdentifiers.size) {
         assignedToMe = tickets.filter((t) => t.assignee && currentIdentifiers.has(String(t.assignee))).length;
       }
-
-      const topAssignees = Array.from(assigneeCounts.entries())
-        .map(([id, count]) => ({
-          id,
-          count,
-          label: userLabelLookup.get(id) || (id.includes("@") ? id : `User ${id}`),
-        }))
-        .sort((a, b) => b.count - a.count)
-        .slice(0, 5);
 
       const averageResolutionHours = resolvedCount ? totalResolutionHours / resolvedCount : null;
 
@@ -780,7 +753,6 @@ const Index = () => {
         awaitingAssignment,
         slaRisk,
         byPriority,
-        topAssignees,
         averageResolutionHours,
       };
       const trend = Array.from(buckets.values())
@@ -803,15 +775,14 @@ const Index = () => {
         setMetrics({ ...defaultMetrics });
       }
       try {
-        const [demoAssets, demoProperties, demoUsers, demoTickets] = await Promise.all([
+        const [demoAssets, demoProperties, demoTickets] = await Promise.all([
           listAssets().catch(() => [] as Asset[]),
           listProperties().catch(() => [] as Property[]),
-          listUsers().catch(() => [] as AppUser[]),
           listTickets().catch(() => [] as Ticket[]),
         ]);
         setScopedAssets(demoAssets);
         setScopedProperties(demoProperties);
-        const { summary, trend } = hydrateTicketInsights(demoTickets, demoUsers);
+        const { summary, trend } = hydrateTicketInsights(demoTickets);
         try {
           const snapshotData: DashboardSnapshot = {
             counts: seededStats?.counts ?? defaultCounts,
@@ -928,7 +899,7 @@ const Index = () => {
         const metricsPayload = { totalQuantity, monthlyPurchases, monthlyPurchasesPrev, codesTotal, codesReady, assetTypes };
         setMetrics(metricsPayload);
 
-        const { summary, trend } = hydrateTicketInsights(ticketsScoped, users);
+        const { summary, trend } = hydrateTicketInsights(ticketsScoped);
 
         try {
           const snapshotData: DashboardSnapshot = {
@@ -1005,9 +976,9 @@ const Index = () => {
   }
 
   const chartColors = {
-    created: "hsl(221, 83%, 53%)",
-    resolved: "hsl(142, 71%, 45%)",
-    backlog: "hsl(339, 90%, 51%)",
+    created: "hsl(var(--primary))",
+    resolved: "hsl(var(--foreground))",
+    backlog: "hsl(var(--muted-foreground))",
   };
 
   return (
@@ -1016,12 +987,12 @@ const Index = () => {
       <section className="page-intro">
         <div className="cq-hero relative z-10 flex flex-col gap-6">
           <div className="min-w-0 space-y-2">
-            <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+            <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
                <Calendar className="h-4 w-4 shrink-0" />
                <span className="truncate">{new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
             </div>
-            <h1 className="heading-xl">
-              {greeting}
+            <h1 className="heading-xl font-bold [overflow-wrap:anywhere]">
+              {salutation}{firstName && <>, <span className="text-primary">{firstName}</span></>}
             </h1>
             <p className="text-sm leading-6 text-muted-foreground max-w-2xl">
               Here's what's happening with your assets today.
@@ -1196,128 +1167,125 @@ const Index = () => {
           ))}
         </div>
 
-        <div className="cq-split grid grid-cols-1 gap-4">
-          <Card className="rounded-2xl border border-border/70 bg-card shadow-sm">
-            <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between pb-2">
+        <div className="cq-split grid auto-rows-fr grid-cols-1 gap-4">
+          <Card className="flex min-w-0 flex-col">
+            <CardHeader className="flex-row items-center justify-between gap-2 space-y-0 p-5 pb-0">
               <div>
                 <CardTitle className="text-base text-foreground">Ticket Flow</CardTitle>
-                <CardDescription className="text-xs text-muted-foreground">Created vs resolved over the last 6 months</CardDescription>
+                <CardDescription className="text-xs text-muted-foreground">Last 6 months</CardDescription>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: chartColors.created }} />
-                  <span>Created</span>
-                </div>
-                <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: chartColors.resolved }} />
-                  <span>Resolved</span>
-                </div>
-                <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: chartColors.backlog }} />
-                  <span>Backlog</span>
-                </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-8 gap-1.5 rounded-lg border-border/70 bg-background px-3 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground shadow-xs transition-colors ml-1"
-                  onClick={() => navigate(isDemoMode() ? "/demo/tickets" : "/tickets")}
-                >
-                  Tickets
-                  <ExternalLink className="h-3 w-3" />
-                </Button>
-              </div>
+              <Button
+                variant="outline"
+                className="h-8 shrink-0 gap-1.5 px-3 text-xs"
+                onClick={() => navigate(isDemoMode() ? "/demo/tickets" : "/tickets")}
+              >
+                Tickets
+                <ExternalLink className="h-3 w-3" />
+              </Button>
             </CardHeader>
-            <CardContent className="h-52 pt-2">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={ticketChartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="ticketCreated" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor={chartColors.created} stopOpacity={0.15} />
-                      <stop offset="95%" stopColor={chartColors.created} stopOpacity={0.0} />
-                    </linearGradient>
-                    <linearGradient id="ticketResolved" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor={chartColors.resolved} stopOpacity={0.15} />
-                      <stop offset="95%" stopColor={chartColors.resolved} stopOpacity={0.0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border) / 0.4)" vertical={false} />
-                  <XAxis
-                    dataKey="month"
-                    stroke="hsl(var(--muted-foreground))"
-                    tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }}
-                    tickLine={false}
-                    axisLine={false}
-                    dy={10}
-                  />
-                  <YAxis
-                    allowDecimals={false}
-                    stroke="hsl(var(--muted-foreground))"
-                    tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }}
-                    tickLine={false}
-                    axisLine={false}
-                    dx={-10}
-                  />
-                  <Tooltip
-                    cursor={{ stroke: 'hsl(var(--muted-foreground) / 0.25)', strokeWidth: 1, strokeDasharray: '3 3' }}
-                    content={<CustomTooltip formatter={(value: any, name: any) => [value, name]} />}
-                  />
-                  <Area 
-                    type="monotone" 
-                    dataKey="created" 
-                    name="Created" 
-                    stroke={chartColors.created} 
-                    fill="url(#ticketCreated)" 
-                    strokeWidth={2} 
-                    activeDot={{ r: 5, strokeWidth: 2, stroke: 'hsl(var(--background))' }}
-                  />
-                  <Area 
-                    type="monotone" 
-                    dataKey="resolved" 
-                    name="Resolved" 
-                    stroke={chartColors.resolved} 
-                    fill="url(#ticketResolved)" 
-                    strokeWidth={2} 
-                    activeDot={{ r: 5, strokeWidth: 2, stroke: 'hsl(var(--background))' }}
-                  />
-                  <Line 
-                    type="monotone" 
-                    dataKey="backlog" 
-                    name="Backlog" 
-                    stroke={chartColors.backlog} 
-                    strokeWidth={2} 
-                    strokeDasharray="4 4"
-                    dot={false} 
-                    activeDot={{ r: 5, strokeWidth: 2, stroke: 'hsl(var(--background))' }}
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
+            <CardContent className="flex flex-1 flex-col gap-3 p-5 pt-4">
+              <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium text-muted-foreground">
+                {Object.entries(chartColors).map(([name, color]) => (
+                  <span key={name} className="flex items-center gap-1.5 capitalize">
+                    <span className={cn("w-4 border-t-2", name === "backlog" && "border-dashed")} style={{ borderColor: color }} />
+                    {name}
+                  </span>
+                ))}
+              </div>
+              <div className="relative min-h-36 flex-1">
+                <div className="absolute inset-0">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <ComposedChart data={ticketChartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                      <defs>
+                        <linearGradient id="ticketCreated" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor={chartColors.created} stopOpacity={0.15} />
+                          <stop offset="95%" stopColor={chartColors.created} stopOpacity={0.0} />
+                        </linearGradient>
+                        <linearGradient id="ticketResolved" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor={chartColors.resolved} stopOpacity={0.15} />
+                          <stop offset="95%" stopColor={chartColors.resolved} stopOpacity={0.0} />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border) / 0.4)" vertical={false} />
+                      <XAxis
+                        dataKey="month"
+                        stroke="hsl(var(--muted-foreground))"
+                        tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }}
+                        tickLine={false}
+                        axisLine={false}
+                        dy={5}
+                      />
+                      <YAxis width={36}
+                        allowDecimals={false}
+                        stroke="hsl(var(--muted-foreground))"
+                        tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }}
+                        tickLine={false}
+                        axisLine={false}
+                        dx={-10}
+                      />
+                      <Tooltip
+                        cursor={{ stroke: 'hsl(var(--muted-foreground) / 0.25)', strokeWidth: 1, strokeDasharray: '3 3' }}
+                        content={<CustomTooltip formatter={(value: any, name: any) => [value, name]} />}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="created"
+                        name="Created"
+                        stroke={chartColors.created}
+                        fill="url(#ticketCreated)"
+                        strokeWidth={2}
+                        activeDot={{ r: 5, strokeWidth: 2, stroke: 'hsl(var(--background))' }}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="resolved"
+                        name="Resolved"
+                        stroke={chartColors.resolved}
+                        fill="url(#ticketResolved)"
+                        strokeWidth={2}
+                        activeDot={{ r: 5, strokeWidth: 2, stroke: 'hsl(var(--background))' }}
+                      />
+                      <Line
+                        type="monotone"
+                        dataKey="backlog"
+                        name="Backlog"
+                        stroke={chartColors.backlog}
+                        strokeWidth={2}
+                        strokeDasharray="4 4"
+                        dot={false}
+                        activeDot={{ r: 5, strokeWidth: 2, stroke: 'hsl(var(--background))' }}
+                      />
+                    </ComposedChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
             </CardContent>
           </Card>
 
-          <Card className="rounded-2xl border border-border/70 bg-card shadow-sm">
-            <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between pb-2">
+          <Card className="flex min-w-0 flex-col">
+            <CardHeader className="flex-row items-center justify-between gap-2 space-y-0 p-5 pb-0">
               <div>
                 <CardTitle className="text-base text-foreground">Team Signals</CardTitle>
                 <CardDescription className="text-xs text-muted-foreground">Average resolution {averageResolutionLabel}</CardDescription>
               </div>
             </CardHeader>
-            <CardContent className="space-y-5 pt-2">
-              <div className="space-y-4">
+            <CardContent className="flex flex-1 flex-col p-5 pt-4">
+              <div className="flex flex-1 flex-col gap-3">
                 <div className="flex items-center justify-between">
                   <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                     Priority mix
                   </p>
                 </div>
-                <div className="space-y-3">
+                <div className="flex flex-1 flex-col justify-between gap-2.5">
                   {priorityBreakdown.map((item) => (
                     <div key={item.key} className="space-y-1.5">
                       <div className="flex items-center justify-between text-xs">
                         <span className="font-medium text-foreground">{item.label}</span>
                         <span className="text-muted-foreground">{item.count.toLocaleString()} <span className="mx-1 opacity-50">•</span> {item.percent}%</span>
                       </div>
-                      <div className="relative h-2 w-full overflow-hidden rounded-full bg-muted/50">
+                      <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-muted">
                         <div
-                          className={`absolute inset-y-0 left-0 rounded-full ${item.barClass} transition-all duration-500`}
+                          className="absolute inset-y-0 left-0 rounded-full bg-primary transition-all duration-500"
                           style={{ width: `${item.percent}%` }}
                         />
                       </div>
@@ -1325,42 +1293,6 @@ const Index = () => {
                   ))}
                 </div>
               </div>
-
-              {isAdmin && ticketSummary.topAssignees.length > 0 ? (
-                <div className="space-y-4">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    Top responders
-                  </p>
-                  <div className="space-y-2">
-                    {ticketSummary.topAssignees.slice(0, 4).map((assignee, i) => (
-                      <div
-                        key={assignee.id}
-                        className="flex items-center justify-between rounded-lg border border-border/40 bg-background/50 p-2 pr-3 transition-colors hover:bg-accent/50"
-                      >
-                        <div className="flex items-center gap-3">
-                          <Avatar className="h-8 w-8 border border-border/50">
-                            <AvatarFallback className="bg-primary/10 text-xs font-medium text-primary">
-                              {assignee.label.substring(0, 2).toUpperCase()}
-                            </AvatarFallback>
-                          </Avatar>
-                          <div className="flex flex-col">
-                            <span className="text-sm font-medium text-foreground leading-none">{assignee.label}</span>
-                          </div>
-                        </div>
-                        <Badge variant="secondary" className="bg-muted/50 font-normal">
-                          {assignee.count.toLocaleString()} tickets
-                        </Badge>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ) : (
-                <div className="rounded-xl border border-dashed border-border/50 bg-background/70 px-4 py-3 text-xs text-muted-foreground">
-                  {ticketSummary.assignedToMe
-                    ? `You currently own ${ticketSummary.assignedToMe.toLocaleString()} ticket${ticketSummary.assignedToMe === 1 ? "" : "s"}. Close them before SLA to stay ahead.`
-                    : "Grab the next ticket in the queue to keep the board flowing."}
-                </div>
-              )}
             </CardContent>
           </Card>
         </div>
@@ -1380,7 +1312,7 @@ const Index = () => {
               className="h-auto w-full items-start justify-start gap-3.5 rounded-xl border-border/70 bg-background/60 p-4 text-left transition hover:-translate-y-0.5 hover:border-primary/40 hover:bg-muted/40 hover:shadow-md group"
               onClick={() => handleQuickAction("Bulk Import")}
             >
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 ring-1 ring-inset ring-emerald-500/20 group-hover:scale-105 transition-transform">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-inset ring-primary/20 group-hover:scale-105 transition-transform">
                 <FileSpreadsheet className="h-5 w-5" />
               </div>
               <div className="space-y-0.5 min-w-0">
@@ -1406,7 +1338,7 @@ const Index = () => {
               className="h-auto w-full items-start justify-start gap-3.5 rounded-xl border-border/70 bg-background/60 p-4 text-left transition hover:-translate-y-0.5 hover:border-primary/40 hover:bg-muted/40 hover:shadow-md group"
               onClick={() => handleQuickAction("Property Report")}
             >
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-500/10 text-sky-600 ring-1 ring-inset ring-sky-500/20 group-hover:scale-105 transition-transform">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-inset ring-primary/20 group-hover:scale-105 transition-transform">
                 <Building2 className="h-5 w-5" />
               </div>
               <div className="space-y-0.5 min-w-0">
@@ -1420,7 +1352,7 @@ const Index = () => {
                 className="h-auto w-full items-start justify-start gap-3.5 rounded-xl border-border/70 bg-background/60 p-4 text-left transition hover:-translate-y-0.5 hover:border-primary/40 hover:bg-muted/40 hover:shadow-md group"
                 onClick={() => handleQuickAction("User Management")}
               >
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-500/10 text-purple-600 ring-1 ring-inset ring-purple-500/20 group-hover:scale-105 transition-transform">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-inset ring-primary/20 group-hover:scale-105 transition-transform">
                   <Users className="h-5 w-5" />
                 </div>
                 <div className="space-y-0.5 min-w-0">
@@ -1434,7 +1366,7 @@ const Index = () => {
       </Card>
 
       <Dialog open={bulkOpen} onOpenChange={setBulkOpen}>
-        <DialogContent className="sm:max-w-lg overflow-hidden border-0 bg-background p-0 shadow-2xl md:rounded-2xl">
+        <DialogContent className="p-0 gap-0">
           <div className="relative flex flex-col">
             {/* Header Section with Gradient */}
             <div className="relative overflow-hidden bg-muted/30 px-6 pb-6 pt-8 text-center border-b border-border/50">
@@ -1444,7 +1376,7 @@ const Index = () => {
                   <UploadCloud className="h-6 w-6" />
                 </div>
                 <div className="space-y-1">
-                  <DialogTitle className="text-xl font-bold tracking-tight">Bulk Import Assets</DialogTitle>
+                  <DialogTitle>Bulk Import Assets</DialogTitle>
                   <DialogDescription className="mx-auto max-w-xs text-muted-foreground">
                     Upload your asset inventory in bulk using our standardized Excel template.
                   </DialogDescription>
@@ -1455,7 +1387,7 @@ const Index = () => {
             <div className="flex flex-col gap-6 px-6 py-6">
               {/* Step 1: Template */}
               <div className="rounded-xl border border-border/60 bg-card p-4 shadow-sm transition-all hover:border-primary/20 hover:shadow-md">
-                <div className="flex items-center justify-between gap-4">
+                <div className="flex flex-wrap items-center justify-between gap-4">
                   <div className="flex items-center gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400">
                       <FileSpreadsheet className="h-5 w-5" />
@@ -1469,7 +1401,7 @@ const Index = () => {
                     variant="outline"
                     size="sm"
                     onClick={() => downloadAssetTemplate()}
-                    className="h-9 gap-2 border-primary/20 bg-primary/5 text-primary hover:bg-primary/10 hover:text-primary"
+                    className="w-full sm:w-auto"
                   >
                     <Download className="h-3.5 w-3.5" />
                     Download

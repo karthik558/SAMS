@@ -666,7 +666,7 @@ export default function Users() {
               <DialogContent
                 hideCloseButton
                 className={cn(
-                  "mx-auto flex flex-col overflow-hidden rounded-3xl border border-border/60 bg-background shadow-2xl p-0",
+                  "mx-auto flex flex-col overflow-hidden gap-0 p-0",
                   isAddDialogMaximized
                     ? "h-[calc(100vh-2rem)] w-[calc(100vw-2rem)] max-w-none sm:h-[calc(100vh-3rem)] sm:w-[calc(100vw-3rem)]"
                     : "h-[min(92vh,850px)] w-[calc(100vw-1.5rem)] max-w-5xl sm:w-full"
@@ -674,7 +674,7 @@ export default function Users() {
               >
                 <div className="flex items-center justify-between border-b border-border/60 bg-muted/30 px-6 py-4 sm:px-8">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary shadow-xs">
+                    <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary shadow-xs sm:flex">
                       <UserPlus className="h-5 w-5" />
                     </div>
                     <div>
@@ -829,7 +829,7 @@ export default function Users() {
                                       setNewDeptName(""); setNewDeptCode(""); setNewDeptModalOpen(false);
                                     } catch (e) {
                                       console.error(e);
-                                      alert('Failed to create department.');
+                                      toast({ title: "Failed to create department", variant: "destructive" });
                                     }
                                   }}>Add Department</Button>
                                 </DialogFooter>
@@ -1593,7 +1593,7 @@ export default function Users() {
         <DialogContent
           hideCloseButton
           className={cn(
-            "mx-auto flex flex-col overflow-hidden rounded-3xl border border-border/60 bg-background shadow-2xl p-0",
+            "mx-auto flex flex-col overflow-hidden gap-0 p-0",
             isEditDialogMaximized
               ? "h-[calc(100vh-2rem)] w-[calc(100vw-2rem)] max-w-none sm:h-[calc(100vh-3rem)] sm:w-[calc(100vw-3rem)]"
               : "h-[min(92vh,850px)] w-[calc(100vw-1.5rem)] max-w-5xl sm:w-full"
@@ -1601,7 +1601,7 @@ export default function Users() {
         >
           <div className="flex items-center justify-between border-b border-border/60 bg-muted/30 px-6 py-4 sm:px-8">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary shadow-xs">
+              <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary shadow-xs sm:flex">
                 <Shield className="h-5 w-5" />
               </div>
               <div>

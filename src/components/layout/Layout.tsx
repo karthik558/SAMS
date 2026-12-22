@@ -287,7 +287,7 @@ export function Layout({ children }: LayoutProps) {
         <main id="app-main" tabIndex={-1} ref={mainRef} className={cn(
           "app-content min-w-0 flex-1 overflow-auto overscroll-contain w-full",
           "p-4 md:p-6 lg:p-8",
-          isMobile && "pb-32"
+          isMobile && "pb-32 has-[.asset-editor]:mb-20 has-[.asset-editor]:pb-5"
         )}>
           {children}
         </main>

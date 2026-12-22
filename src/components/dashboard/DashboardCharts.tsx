@@ -1,3 +1,4 @@
+import { chartPalette } from "@/lib/chart-colors";
 import { useEffect, useMemo, useState } from "react";
 import {
   BarChart,
@@ -14,6 +15,7 @@ import {
   Line,
   Area,
   AreaChart,
+  ComposedChart,
   LabelList,
   Legend,
 } from "recharts";
@@ -27,15 +29,6 @@ import { listAssets, type Asset } from "@/services/assets";
 import { listProperties, type Property } from "@/services/properties";
 import { getAccessiblePropertyIdsForCurrentUser } from "@/services/userAccess";
 
-const palette = [
-  "hsl(221, 83%, 53%)", // Blue
-  "hsl(142, 71%, 45%)", // Green
-  "hsl(262, 83%, 58%)", // Purple
-  "hsl(31, 97%, 55%)",  // Orange
-  "hsl(339, 90%, 51%)", // Pink
-  "hsl(191, 91%, 46%)", // Cyan
-  "hsl(47, 95%, 57%)",  // Yellow
-];
 
 function monthLabel(d: Date) {
   return d.toLocaleString(undefined, { month: "short" });
@@ -161,7 +154,7 @@ export function DashboardCharts() {
       const other = entries.slice(TOP).reduce((sum, e) => sum + e.value, 0);
       list = [...top, { name: 'Other', value: other }];
     }
-    return list.map((item, idx) => ({ ...item, color: palette[idx % palette.length] }));
+    return list.map((item, idx) => ({ ...item, color: chartPalette[idx % chartPalette.length] }));
   }, [scopedAssets, activePropertyIds]);
 
   // Purchase Trends (last 6 months purchases count)
@@ -386,11 +379,11 @@ export function DashboardCharts() {
           </div>
           <div className="h-[240px] sm:h-[260px] md:h-[300px]">
             <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={hasData ? chartPurchaseTrendExtended : []} margin={{ top: 16, right: 20, left: 12, bottom: 12 }}>
+            <ComposedChart data={hasData ? chartPurchaseTrendExtended : []} margin={{ top: 16, right: 20, left: 12, bottom: 12 }}>
               <defs>
                 <linearGradient id="purchaseGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="hsl(191, 91%, 46%)" stopOpacity={0.3} />
-                  <stop offset="95%" stopColor="hsl(191, 91%, 46%)" stopOpacity={0.0} />
+                  <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3} />
+                  <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0.0} />
                 </linearGradient>
               </defs>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border) / 0.5)" />
@@ -432,7 +425,7 @@ export function DashboardCharts() {
                 yAxisId="left"
                 type="monotone"
                 dataKey="purchases"
-                stroke="hsl(191, 91%, 46%)"
+                stroke="hsl(var(--primary))"
                 strokeWidth={3}
                 fill="url(#purchaseGrad)"
                 activeDot={{ r: 6, strokeWidth: 0 }}
@@ -441,12 +434,12 @@ export function DashboardCharts() {
                 yAxisId="right"
                 type="monotone"
                 dataKey="runningTotal"
-                stroke="hsl(142, 71%, 45%)"
+                stroke="hsl(var(--foreground))"
                 strokeWidth={3}
                 dot={false}
                 activeDot={{ r: 6, strokeWidth: 0 }}
               />
-            </AreaChart>
+            </ComposedChart>
             </ResponsiveContainer>
           </div>
         </CardContent>
@@ -491,8 +484,8 @@ export function DashboardCharts() {
             >
               <defs>
                 <linearGradient id="barGradient" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0%" stopColor="hsl(142, 71%, 45%)" stopOpacity={0.6} />
-                  <stop offset="100%" stopColor="hsl(142, 71%, 45%)" stopOpacity={1} />
+                  <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.6} />
+                  <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity={1} />
                 </linearGradient>
               </defs>
               <CartesianGrid horizontal={false} strokeDasharray="3 3" stroke="hsl(var(--border) / 0.5)" />
@@ -564,12 +557,12 @@ export function DashboardCharts() {
               <AreaChart data={hasData ? chartExpiryData : []} margin={{ top: 10, right: 12, left: 12, bottom: 10 }}>
               <defs>
                 <linearGradient id="expiringGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="hsl(47, 95%, 57%)" stopOpacity={0.3} />
-                  <stop offset="95%" stopColor="hsl(47, 95%, 57%)" stopOpacity={0.0} />
+                  <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3} />
+                  <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0.0} />
                 </linearGradient>
                 <linearGradient id="expiredGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="hsl(339, 90%, 51%)" stopOpacity={0.3} />
-                  <stop offset="95%" stopColor="hsl(339, 90%, 51%)" stopOpacity={0.0} />
+                  <stop offset="5%" stopColor="hsl(var(--muted-foreground))" stopOpacity={0.3} />
+                  <stop offset="95%" stopColor="hsl(var(--muted-foreground))" stopOpacity={0.0} />
                 </linearGradient>
               </defs>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border) / 0.5)" />
@@ -596,7 +589,7 @@ export function DashboardCharts() {
                 type="monotone" 
                 dataKey="expiring" 
                 stackId="1" 
-                stroke="hsl(47, 95%, 57%)" 
+                stroke="hsl(var(--primary))"
                 strokeWidth={2}
                 fill="url(#expiringGrad)" 
               />
@@ -604,7 +597,7 @@ export function DashboardCharts() {
                 type="monotone" 
                 dataKey="expired" 
                 stackId="1" 
-                stroke="hsl(339, 90%, 51%)" 
+                stroke="hsl(var(--muted-foreground))"
                 strokeWidth={2}
                 fill="url(#expiredGrad)" 
               />

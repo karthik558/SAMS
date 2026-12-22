@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useConfirm } from "@/components/common/ConfirmDialog";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,9 +11,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { DatePicker } from "@/components/ui/date-picker";
-import { CalendarIcon, Package, Save, ClipboardList, MapPin, Info, AlertTriangle } from "lucide-react";
+import { CalendarIcon, Save, ClipboardList, MapPin, Info, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import { hasSupabaseEnv } from "@/lib/supabaseClient";
 import { listProperties, type Property } from "@/services/properties";
@@ -27,8 +28,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 interface AssetFormProps {
   onSubmit?: (data: any) => boolean | void | Promise<boolean | void>;
   initialData?: any;
-  mode?: 'page' | 'modal';
-  onCancel?: () => void;
+  submitLabel: string;
+  onCancel: () => void;
   onDirtyChange?: (dirty: boolean) => void;
 }
 
@@ -37,7 +38,8 @@ function RequiredNote({ show }: { show: boolean }) {
   return <p className="text-xs text-destructive">This field is required.</p>;
 }
 
-export function AssetForm({ onSubmit, initialData, mode = 'page', onCancel, onDirtyChange }: AssetFormProps) {
+export function AssetForm({ onSubmit, initialData, submitLabel, onCancel, onDirtyChange }: AssetFormProps) {
+  const confirm = useConfirm();
   const [formData, setFormData] = useState({
     itemName: initialData?.itemName || "",
     description: initialData?.description || "",
@@ -49,7 +51,8 @@ export function AssetForm({ onSubmit, initialData, mode = 'page', onCancel, onDi
     property: initialData?.property || "",
     condition: initialData?.condition || "",
     serialNumber: initialData?.serialNumber || "",
-  location: initialData?.location || "",
+    location: initialData?.location || "",
+    department: initialData?.department || "",
     amcEnabled: initialData?.amcEnabled ?? false,
     amcStartDate: initialData?.amcStartDate || undefined,
     amcEndDate: initialData?.amcEndDate || undefined,
@@ -136,20 +139,18 @@ export function AssetForm({ onSubmit, initialData, mode = 'page', onCancel, onDi
     })();
   }, []);
 
-  // Auto-select effective department for non-admins when there's a single choice
-  useEffect(() => {
-    const role = (currentUser?.role || '').toLowerCase();
-    const allowed = (allowedDeptNames && allowedDeptNames.length) ? allowedDeptNames : (currentUser?.department ? [currentUser.department] : []);
-    if (role !== 'admin') {
-      if (allowed.length === 1 && !(formData as any).department) {
-        setFormData((prev) => ({ ...prev, department: allowed[0] } as any));
-      }
-      if (allowed.length > 1 && (formData as any).department && !allowed.map(d => d.toLowerCase()).includes(String((formData as any).department).toLowerCase())) {
-        // Clear prefilled department if it isn't in allowed list
-        setFormData((prev) => ({ ...prev, department: '' } as any));
-      }
-    }
-  }, [currentUser, allowedDeptNames]);
+  const role = (currentUser?.role || '').toLowerCase();
+  const effectiveAllowed: string[] = allowedDeptNames?.length
+    ? allowedDeptNames
+    : currentUser?.department ? [currentUser.department] : [];
+  const allowed = new Set(effectiveAllowed.map(name => name.toLowerCase()));
+  const fixedDepartment = role !== 'admin' && effectiveAllowed.length === 1 ? effectiveAllowed[0] : null;
+  const departmentOptions = role === 'admin'
+    ? departments
+    : departments.filter(item => allowed.has(item.name.toLowerCase()));
+
+  // A single assignment may be returned before, or independently of, the department list.
+  const department = formData.department || fixedDepartment || "";
 
   // Fetch license snapshot when property changes
   useEffect(() => {
@@ -170,7 +171,6 @@ export function AssetForm({ onSubmit, initialData, mode = 'page', onCancel, onDi
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const role = (currentUser?.role || '').toLowerCase();
     const amcEnabled = Boolean(formData.amcEnabled);
     const amcStart = amcEnabled ? formData.amcStartDate : undefined;
     const amcEnd = amcEnabled ? formData.amcEndDate : undefined;
@@ -189,6 +189,7 @@ export function AssetForm({ onSubmit, initialData, mode = 'page', onCancel, onDi
     // For non-admins, if itemType not provided (hidden), default to "Other"
     const toSubmit = {
       ...formData,
+      department,
       itemType: role === 'admin' ? formData.itemType : (formData.itemType || "Other"),
       amcEnabled,
       amcStartDate: amcEnabled ? amcStart : undefined,
@@ -196,23 +197,17 @@ export function AssetForm({ onSubmit, initialData, mode = 'page', onCancel, onDi
     };
 
     // Basic validation
-  const deptVal = (toSubmit as any).department?.toString().trim();
-  const locVal = (toSubmit as any).location?.toString().trim();
-  const condVal = (toSubmit as any).condition?.toString().trim();
-  if (!toSubmit.itemName || !toSubmit.quantity || (role === 'admin' && !toSubmit.itemType) || !toSubmit.property || !deptVal || !locVal || !condVal) {
+    const deptVal = toSubmit.department?.toString().trim();
+    const locVal = toSubmit.location?.toString().trim();
+    const condVal = toSubmit.condition?.toString().trim();
+    if (!toSubmit.itemName || !toSubmit.quantity || (role === 'admin' && !toSubmit.itemType) || !toSubmit.property || !deptVal || !locVal || !condVal) {
       setAttempted(true);
       return;
     }
 
-    // Generic enforcement: if user is not admin and has allowed departments, selected department must be in that list
-  const selectedDept = (toSubmit as any).department || currentUser?.department || '';
-    const effectiveAllowed = (allowedDeptNames && allowedDeptNames.length) ? allowedDeptNames : (currentUser?.department ? [currentUser.department] : []);
-    const allowed = new Set(effectiveAllowed.map((d: string) => String(d).toLowerCase()));
-    if (role !== 'admin' && allowed.size > 0) {
-      if (!selectedDept || !allowed.has(String(selectedDept).toLowerCase())) {
-        toast.error("You are not allowed to create assets for this department");
-        return;
-      }
+    if (role !== 'admin' && allowed.size > 0 && !allowed.has(department.toLowerCase())) {
+      toast.error("You are not allowed to create assets for this department");
+      return;
     }
 
     try {
@@ -232,6 +227,7 @@ export function AssetForm({ onSubmit, initialData, mode = 'page', onCancel, onDi
             condition: "",
             serialNumber: "",
             location: "",
+            department: "",
             amcEnabled: false,
             amcStartDate: undefined,
             amcEndDate: undefined,
@@ -258,19 +254,19 @@ export function AssetForm({ onSubmit, initialData, mode = 'page', onCancel, onDi
     }));
   };
 
-  const formContent = (
-    <form onSubmit={handleSubmit} className="space-y-8">
+  return (
+    <form onSubmit={handleSubmit} className="asset-editor grid min-w-0 gap-5">
       {attempted && (
-        <div className="rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+        <div role="alert" className="col-span-full rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive">
           Fill every field marked with * before saving.
         </div>
       )}
-      <div className="space-y-6 rounded-2xl border border-border/60 bg-background/80 p-6">
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          <ClipboardList className="h-4 w-4 text-primary" />
-          Asset Essentials
-        </div>
-        <div className="grid gap-6 md:grid-cols-2">
+      <Card className="min-w-0 space-y-5 p-4 sm:p-6">
+        <h2 className="flex items-center gap-2.5 text-base font-semibold">
+          <ClipboardList className="h-5 w-5 text-primary" />
+          Item details
+        </h2>
+        <div className="grid gap-4 asset-fields">
           <div className="space-y-2">
             <Label htmlFor="itemName">Item Name *</Label>
             <Input
@@ -318,10 +314,10 @@ export function AssetForm({ onSubmit, initialData, mode = 'page', onCancel, onDi
             )}
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="itemType">Item Type{((currentUser?.role || '').toLowerCase() === 'admin') ? ' *' : ''}</Label>
+          <div className="min-w-0 space-y-2">
+            <Label htmlFor="itemType">Item Type{role === 'admin' ? ' *' : ''}</Label>
             <Select value={formData.itemType} onValueChange={(value) => handleInputChange("itemType", value)}>
-              <SelectTrigger>
+              <SelectTrigger id="itemType">
                 <SelectValue placeholder="Select item type" />
               </SelectTrigger>
               <SelectContent>
@@ -330,10 +326,12 @@ export function AssetForm({ onSubmit, initialData, mode = 'page', onCancel, onDi
                 ))}
               </SelectContent>
             </Select>
-            {((currentUser?.role || '').toLowerCase() === 'admin') && (
-              <div className="space-y-2 rounded-lg border border-dashed border-border/60 bg-background/70 p-3">
+            {role === 'admin' && (
+              <details className="space-y-2">
+                <summary className="cursor-pointer text-xs font-semibold text-primary">Manage item types</summary>
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
                   <Input
+                    aria-label="New item type"
                     placeholder="Add new type"
                     value={newType}
                     onChange={(e) => setNewType(e.target.value)}
@@ -360,7 +358,7 @@ export function AssetForm({ onSubmit, initialData, mode = 'page', onCancel, onDi
                   </Button>
                 </div>
                 {itemTypes.length > 0 && (
-                  <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid max-h-40 gap-2 overflow-auto">
                     {itemTypes.map((t) => (
                       <div key={t} className="flex items-center justify-between rounded-md border border-border/60 bg-background/90 px-2 py-1 text-sm">
                         <span className="truncate pr-2">{t}</span>
@@ -370,7 +368,11 @@ export function AssetForm({ onSubmit, initialData, mode = 'page', onCancel, onDi
                           variant="ghost"
                           title={`Delete ${t}`}
                           onClick={async () => {
-                            if (!confirm(`Delete item type "${t}"?`)) return;
+                            if (!await confirm({
+                              title: `Delete item type "${t}"?`,
+                              description: "This removes the type from the list of available item types.",
+                              confirmLabel: "Delete type",
+                            })) return;
                             try {
                               await deleteItemType(t);
                               setItemTypes((prev) => prev.filter((x) => x !== t));
@@ -388,14 +390,14 @@ export function AssetForm({ onSubmit, initialData, mode = 'page', onCancel, onDi
                     ))}
                   </div>
                 )}
-              </div>
+              </details>
             )}
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="condition">Condition *</Label>
             <Select value={formData.condition} onValueChange={(value) => handleInputChange("condition", value)}>
-              <SelectTrigger>
+              <SelectTrigger id="condition">
                 <SelectValue placeholder="Select condition" />
               </SelectTrigger>
               <SelectContent>
@@ -408,18 +410,16 @@ export function AssetForm({ onSubmit, initialData, mode = 'page', onCancel, onDi
             </Select>
           </div>
         </div>
-      </div>
 
-      <div className="space-y-6 rounded-2xl border border-border/60 bg-background/80 p-6">
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          <MapPin className="h-4 w-4 text-primary" />
-          Assignment & Tracking
-        </div>
-        <div className="grid gap-6 md:grid-cols-2">
-          <div className="space-y-2">
+        <h2 className="flex items-center gap-2.5 border-t pt-5 text-base font-semibold">
+          <MapPin className="h-5 w-5 text-primary" />
+          Location & assignment
+        </h2>
+        <div className="grid gap-4 asset-fields">
+          <div className="min-w-0 space-y-2">
             <Label htmlFor="property">Property *</Label>
             <Select value={formData.property} onValueChange={(value) => handleInputChange("property", value)}>
-              <SelectTrigger>
+              <SelectTrigger id="property">
                 <SelectValue placeholder="Select property" />
               </SelectTrigger>
               <SelectContent>
@@ -441,37 +441,31 @@ export function AssetForm({ onSubmit, initialData, mode = 'page', onCancel, onDi
             )}
           </div>
 
-          <div className="space-y-2">
+          <div className="min-w-0 space-y-2">
             <Label htmlFor="department">Department *</Label>
-            <Select
-              value={(formData as any).department || ""}
-              onValueChange={(value) => handleInputChange("department", value)}
-              disabled={(currentUser?.role || '').toLowerCase() !== 'admin' && ((allowedDeptNames && allowedDeptNames.length ? allowedDeptNames.length : (currentUser?.department ? 1 : 0)) === 1)}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select department" />
-              </SelectTrigger>
-              <SelectContent>
-                {(() => {
-                  const role = (currentUser?.role || '').toLowerCase();
-                  let list: Department[] = [];
-                  if (role === 'admin') {
-                    list = departments || [];
-                  } else {
-                    const effective = (allowedDeptNames && allowedDeptNames.length) ? allowedDeptNames : (currentUser?.department ? [currentUser.department] : []);
-                    const set = new Set(effective.map((n: string) => n.toLowerCase()));
-                    list = (departments || []).filter((d) => set.has((d.name || '').toLowerCase()));
-                    const cur = ((formData as any).department || '').toString();
-                    if (cur && !list.find(d => (d.name || '').toLowerCase() === cur.toLowerCase())) {
-                      list = [{ id: 'cur', name: cur } as any, ...list];
-                    }
-                  }
-                  return list.map((d) => (
-                    <SelectItem key={d.id} value={d.name}>{d.name}</SelectItem>
-                  ));
-                })()}
-              </SelectContent>
-            </Select>
+            {fixedDepartment ? (
+              <button
+                type="button"
+                id="department"
+                disabled
+                className="min-h-10 w-full break-words rounded-lg border border-input bg-muted px-3 py-2 text-left text-sm font-semibold text-foreground"
+              >
+                {department}
+              </button>
+            ) : (
+              <Select value={department} onValueChange={(value) => {
+                if (value) handleInputChange("department", value);
+              }}>
+                <SelectTrigger id="department" className="h-auto min-h-10 [&>span]:line-clamp-none [&>span]:break-words">
+                  <SelectValue placeholder="Select department">{department || "Select department"}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {departmentOptions.map(item => (
+                    <SelectItem key={item.id} value={item.name}>{item.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
           </div>
 
           <div className="space-y-2">
@@ -498,31 +492,33 @@ export function AssetForm({ onSubmit, initialData, mode = 'page', onCancel, onDi
             />
           </div>
         </div>
-      </div>
+      </Card>
 
-      <div className="space-y-6 rounded-2xl border border-border/60 bg-background/80 p-6">
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          <CalendarIcon className="h-4 w-4 text-primary" />
-          Lifecycle & Procurement
-        </div>
-        <div className="grid gap-6 md:grid-cols-3">
+      <Card className="min-w-0 space-y-5 p-4 sm:p-6">
+        <h2 className="flex items-center gap-2.5 text-base font-semibold">
+          <CalendarIcon className="h-5 w-5 text-primary" />
+          Purchase & maintenance
+        </h2>
+        <div className="grid gap-4 asset-dates">
           <div className="space-y-2">
-            <Label>Purchase Date</Label>
+            <Label htmlFor="purchaseDate">Purchase Date</Label>
             <DatePicker
+              id="purchaseDate"
               date={formData.purchaseDate}
               setDate={(date) => handleInputChange("purchaseDate", date)}
             />
           </div>
 
           <div className="space-y-2">
-            <Label>Expiry Date</Label>
+            <Label htmlFor="expiryDate">Expiry Date</Label>
             <DatePicker
+              id="expiryDate"
               date={formData.expiryDate}
               setDate={(date) => handleInputChange("expiryDate", date)}
             />
           </div>
 
-          <div className="space-y-2">
+          <div className="col-span-full space-y-2">
             <Label htmlFor="poNumber">PO Number</Label>
             <Input
               id="poNumber"
@@ -532,42 +528,32 @@ export function AssetForm({ onSubmit, initialData, mode = 'page', onCancel, onDi
             />
           </div>
         </div>
-      </div>
 
-      <div className="space-y-6 rounded-2xl border border-border/60 bg-background/80 p-6">
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          <AlertTriangle className="h-4 w-4 text-primary" />
-          AMC Tracker
-        </div>
-        <div className="space-y-4">
-          <div className="flex flex-col gap-3 rounded-xl border border-border/70 bg-background/70 p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="text-sm font-medium text-foreground">Enable AMC tracking</p>
-              <p className="text-xs text-muted-foreground">We’ll surface expiring contracts on the dashboard ahead of time.</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <Checkbox
-                id="amcEnabled"
-                checked={formData.amcEnabled}
-                onCheckedChange={(checked) => handleToggleAmc(checked === true)}
-              />
-              <Label htmlFor="amcEnabled" className="text-sm font-medium">
-                Track AMC
-              </Label>
-            </div>
+        <div className="space-y-4 rounded-lg bg-muted/60 p-3">
+          <div className="flex items-center justify-between gap-3">
+            <Label htmlFor="amcEnabled" className="cursor-pointer leading-5">
+              Track annual maintenance (AMC)
+            </Label>
+            <Checkbox
+              id="amcEnabled"
+              checked={formData.amcEnabled}
+              onCheckedChange={(checked) => handleToggleAmc(checked === true)}
+            />
           </div>
           {formData.amcEnabled && (
-            <div className="grid gap-6 md:grid-cols-2">
+            <div className="grid gap-4">
               <div className="space-y-2">
-                <Label>AMC Start Date</Label>
+                <Label htmlFor="amcStartDate">AMC Start Date</Label>
                 <DatePicker
+                  id="amcStartDate"
                   date={formData.amcStartDate}
                   setDate={(date) => handleInputChange("amcStartDate", date)}
                 />
               </div>
               <div className="space-y-2">
-                <Label>AMC End Date</Label>
+                <Label htmlFor="amcEndDate">AMC End Date</Label>
                 <DatePicker
+                  id="amcEndDate"
                   date={formData.amcEndDate}
                   setDate={(date) => handleInputChange("amcEndDate", date)}
                   disabledDates={(date) => {
@@ -584,15 +570,12 @@ export function AssetForm({ onSubmit, initialData, mode = 'page', onCancel, onDi
             </div>
           )}
         </div>
-      </div>
 
-      <div className="space-y-4 rounded-2xl border border-border/60 bg-background/80 p-6">
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          <Info className="h-4 w-4 text-primary" />
-          Additional Notes
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="description">Description</Label>
+        <div className="space-y-3 border-t pt-5">
+          <Label htmlFor="description" className="flex items-center gap-2.5 text-base">
+            <Info className="h-5 w-5 text-primary" />
+            Additional notes
+          </Label>
           <Textarea
             id="description"
             value={formData.description}
@@ -601,43 +584,18 @@ export function AssetForm({ onSubmit, initialData, mode = 'page', onCancel, onDi
             rows={4}
           />
         </div>
-      </div>
+      </Card>
 
-      <div className="sticky bottom-0 z-10 flex flex-col gap-3 border-t border-border/70 bg-background/95 py-4 backdrop-blur sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-muted-foreground">
-          {dirty ? "Unsaved changes" : "Double-check quantity and location details before saving to keep reports accurate."}
-        </p>
-        <div className="flex justify-end gap-3">
-          <Button type="button" variant="outline" onClick={() => onCancel ? onCancel() : window.history.back()}>
-            Cancel
-          </Button>
-          <Button type="submit" className="gap-2">
-            <Save className="h-4 w-4" />
-            {initialData ? "Update Asset" : "Save Asset"}
-          </Button>
-        </div>
+      <div className="col-span-full flex flex-wrap items-center justify-end gap-3 border-t pt-5">
+        {dirty && <span className="mr-auto hidden text-sm text-muted-foreground sm:block">Unsaved changes</span>}
+        <Button type="button" variant="outline" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button type="submit" className="gap-2">
+          <Save className="h-4 w-4" />
+          {submitLabel}
+        </Button>
       </div>
     </form>
-  );
-
-  if (mode === 'modal') {
-    return formContent;
-  }
-
-  return (
-    <Card className="rounded-2xl border border-border/60 bg-card/95 shadow-md">
-      <CardHeader className="space-y-2 border-b border-border/70">
-        <CardTitle className="flex items-center gap-2 text-xl font-semibold">
-          <Package className="h-5 w-5 text-primary" />
-          {initialData ? "Edit Asset" : "Add New Asset"}
-        </CardTitle>
-        <CardDescription className="text-muted-foreground">
-          Capture the information your teams rely on for lifecycle, assignment, and reporting.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="pt-6">
-        {formContent}
-      </CardContent>
-    </Card>
   );
 }

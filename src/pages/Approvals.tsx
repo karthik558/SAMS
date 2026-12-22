@@ -1,3 +1,4 @@
+import { chartPalette } from "@/lib/chart-colors";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { listApprovals, decideApprovalFinal, forwardApprovalToAdmin, listApprovalEvents, adminOverrideApprove, addApprovalComment, type ApprovalRequest, type ApprovalEvent } from "@/services/approvals";
@@ -474,10 +475,10 @@ export default function Approvals() {
       rejected: 'Rejected',
     };
     const fills: Record<'pending_manager' | 'pending_admin' | 'approved' | 'rejected', string> = {
-      pending_manager: 'hsl(31, 97%, 55%)',
-      pending_admin: 'hsl(221, 83%, 53%)',
-      approved: 'hsl(142, 71%, 45%)',
-      rejected: 'hsl(339, 90%, 51%)',
+      pending_manager: 'hsl(var(--warning))',
+      pending_admin: 'hsl(var(--primary))',
+      approved: 'hsl(var(--success))',
+      rejected: 'hsl(var(--destructive))',
     };
     return (Object.entries(approvalMetrics.statusCounts) as Array<['pending_manager' | 'pending_admin' | 'approved' | 'rejected', number]>).map(([key, value]) => ({
       key,
@@ -488,21 +489,12 @@ export default function Approvals() {
   }, [approvalMetrics.statusCounts]);
 
   const departmentChartData = useMemo(() => {
-    const palette = [
-      "hsl(221, 83%, 53%)", // Blue
-      "hsl(142, 71%, 45%)", // Green
-      "hsl(262, 83%, 58%)", // Purple
-      "hsl(31, 97%, 55%)",  // Orange
-      "hsl(339, 90%, 51%)", // Pink
-      "hsl(191, 91%, 46%)", // Cyan
-      "hsl(47, 95%, 57%)",  // Yellow
-    ];
     return approvalMetrics.departmentCounts
       .sort((a, b) => b[1] - a[1])
       .map(([name, value], index) => ({
         name,
         value,
-        fill: palette[index % palette.length],
+        fill: chartPalette[index % chartPalette.length],
       }));
   }, [approvalMetrics.departmentCounts]);
 

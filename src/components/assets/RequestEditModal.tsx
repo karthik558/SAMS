@@ -135,7 +135,7 @@ export default function RequestEditModal({ open, asset, onClose, onSubmitted }: 
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
-  <DialogContent className="w-[calc(100vw-1.5rem)] max-w-2xl sm:w-full grid grid-rows-[auto,1fr,auto] max-h-[90vh] p-0 rounded-2xl border border-border/60 bg-background/95 shadow-2xl">
+  <DialogContent className="max-w-2xl grid-rows-[auto,minmax(0,1fr),auto] gap-0 p-0">
         <DialogHeader className="space-y-1.5 border-b border-border/60 bg-muted/10 px-4 py-4 sm:px-6 sm:py-6">
           <DialogTitle>Request Edit</DialogTitle>
         </DialogHeader>
@@ -202,7 +202,7 @@ export default function RequestEditModal({ open, asset, onClose, onSubmitted }: 
                       <Button
                         variant="outline"
                         className={cn(
-                          "w-full justify-start text-left font-normal",
+                          "w-full justify-start text-left font-semibold",
                           !form.purchaseDate && "text-muted-foreground"
                         )}
                       >
@@ -240,7 +240,7 @@ export default function RequestEditModal({ open, asset, onClose, onSubmitted }: 
                       <Button
                         variant="outline"
                         className={cn(
-                          "w-full justify-start text-left font-normal",
+                          "w-full justify-start text-left font-semibold",
                           !form.expiryDate && "text-muted-foreground"
                         )}
                       >

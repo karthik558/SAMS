@@ -145,7 +145,7 @@ export function BulkImportModal({ open, onOpenChange, onSuccess, propertyCount =
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg overflow-hidden border-0 bg-background p-0 shadow-2xl md:rounded-2xl">
+      <DialogContent className="p-0 gap-0">
         <div className="relative flex flex-col">
           {/* Header Section with Gradient */}
           <div className="relative overflow-hidden bg-muted/30 px-6 pb-6 pt-8 text-center border-b border-border/50">
@@ -155,7 +155,7 @@ export function BulkImportModal({ open, onOpenChange, onSuccess, propertyCount =
                 <UploadCloud className="h-6 w-6" />
               </div>
               <div className="space-y-1">
-                <DialogTitle className="text-xl font-bold tracking-tight">Bulk Import Assets</DialogTitle>
+                <DialogTitle>Bulk Import Assets</DialogTitle>
                 <DialogDescription className="mx-auto max-w-xs text-muted-foreground">
                   Upload your asset inventory in bulk using our standardized Excel template.
                 </DialogDescription>
@@ -166,7 +166,7 @@ export function BulkImportModal({ open, onOpenChange, onSuccess, propertyCount =
           <div className="flex flex-col gap-6 px-6 py-6">
             {/* Step 1: Template */}
             <div className="rounded-xl border border-border/60 bg-card p-4 shadow-sm transition-all hover:border-primary/20 hover:shadow-md">
-              <div className="flex items-center justify-between gap-4">
+              <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400">
                     <FileSpreadsheet className="h-5 w-5" />
@@ -180,7 +180,7 @@ export function BulkImportModal({ open, onOpenChange, onSuccess, propertyCount =
                   variant="outline"
                   size="sm"
                   onClick={() => downloadAssetTemplate()}
-                  className="h-9 gap-2 border-primary/20 bg-primary/5 text-primary hover:bg-primary/10 hover:text-primary"
+                  className="w-full sm:w-auto"
                 >
                   <Download className="h-3.5 w-3.5" />
                   Download

@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/popover"
 
 export interface DatePickerProps {
+  id?: string
   date?: Date
   setDate?: (date?: Date) => void
   className?: string
@@ -21,6 +22,7 @@ export interface DatePickerProps {
 }
 
 export function DatePicker({
+  id,
   date,
   setDate,
   className,
@@ -32,21 +34,24 @@ export function DatePicker({
     <Popover>
       <PopoverTrigger asChild>
         <Button
-          variant={"outline"}
+          id={id}
+          type="button"
+          variant="outline"
           className={cn(
-            "w-full justify-start text-left font-normal",
+            "h-auto min-h-10 w-full justify-start whitespace-normal px-3 py-2 text-left font-semibold",
             !date && "text-muted-foreground",
             className
           )}
           disabled={disabled}
         >
-          <CalendarIcon className="mr-2 h-4 w-4" />
+          <CalendarIcon className="h-4 w-4 text-primary" />
           {date ? format(date, "PPP") : <span>{placeholder}</span>}
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0" align="start">
         <Calendar
           mode="single"
+          defaultMonth={date}
           selected={date}
           onSelect={setDate}
           initialFocus

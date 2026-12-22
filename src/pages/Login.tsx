@@ -454,9 +454,9 @@ export default function Login() {
           }
         }}
       >
-        <DialogContent className="w-[calc(100vw-2rem)] max-w-md rounded-2xl border border-border/60 bg-card/95 p-0 shadow-2xl sm:w-full">
+        <DialogContent className="max-w-md p-0">
           <DialogHeader className="space-y-1 border-b border-border/60 px-6 py-5 text-left">
-            <DialogTitle className="text-lg font-semibold text-foreground">Reset your access</DialogTitle>
+            <DialogTitle>Reset your access</DialogTitle>
             <DialogDescription className="text-sm text-muted-foreground">
               {resetStep === "email"
                 ? "Security check before we let you back in."

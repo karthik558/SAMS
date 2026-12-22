@@ -544,10 +544,10 @@ export default function Tickets() {
 
   const statusChartData = useMemo(() => {
     const colors: Record<Ticket['status'], string> = {
-      open: 'hsl(31, 97%, 55%)',
-      in_progress: 'hsl(221, 83%, 53%)',
-      resolved: 'hsl(142, 71%, 45%)',
-      closed: 'hsl(220, 15%, 60%)',
+      open: 'hsl(var(--warning))',
+      in_progress: 'hsl(var(--primary))',
+      resolved: 'hsl(var(--success))',
+      closed: 'hsl(var(--muted-foreground))',
     };
     return (Object.entries(ticketMetrics.statusCounts) as Array<[Ticket['status'], number]>).map(([key, value]) => ({
       key,
@@ -559,10 +559,10 @@ export default function Tickets() {
 
   const priorityChartData = useMemo(() => {
     const colors: Record<'low' | 'medium' | 'high' | 'urgent', string> = {
-      low: 'hsl(191, 91%, 46%)',
-      medium: 'hsl(221, 83%, 53%)',
-      high: 'hsl(31, 97%, 55%)',
-      urgent: 'hsl(339, 90%, 51%)',
+      low: 'hsl(var(--muted-foreground))',
+      medium: 'hsl(var(--primary))',
+      high: 'hsl(var(--warning))',
+      urgent: 'hsl(var(--destructive))',
     };
     return (Object.entries(ticketMetrics.priorityCounts) as Array<['low' | 'medium' | 'high' | 'urgent', number]>).map(([key, value]) => ({
       key,
@@ -921,7 +921,7 @@ export default function Tickets() {
                       type="monotone" 
                       dataKey="created" 
                       name="Created" 
-                      stroke="hsl(221, 83%, 53%)" 
+                      stroke="hsl(var(--primary))"
                       strokeWidth={3} 
                       dot={{ r: 4, strokeWidth: 0 }} 
                       activeDot={{ r: 6, strokeWidth: 0 }}
@@ -930,7 +930,7 @@ export default function Tickets() {
                       type="monotone" 
                       dataKey="resolved" 
                       name="Resolved" 
-                      stroke="hsl(142, 71%, 45%)" 
+                      stroke="hsl(var(--success))"
                       strokeWidth={3} 
                       dot={{ r: 4, strokeWidth: 0 }} 
                       activeDot={{ r: 6, strokeWidth: 0 }}

@@ -1,3 +1,4 @@
+import { useConfirm } from "@/components/common/ConfirmDialog";
 import { usePermissions } from "@/hooks/use-permissions";
 import { requirePermission } from "@/services/permissions";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -33,6 +34,7 @@ import { hasSupabaseEnv, supabase } from "@/lib/supabaseClient";
 type Row = { id: string; name: string; status: "verified" | "missing" | "damaged"; comment: string };
 
 export default function Audit() {
+  const confirm = useConfirm();
   const [department, setDepartment] = useState<string>("");
   const [rows, setRows] = useState<Row[]>([]);
   const [sessionId, setSessionId] = useState<string>("");
@@ -672,7 +674,12 @@ export default function Audit() {
   const submit = async () => {
     const dep = role === 'admin' ? adminDept : department;
     if (!sessionId || !dep) return;
-    if (!confirm("Submit audit for your department? You can still edit until admin closes the session.")) return;
+    if (!await confirm({
+      title: "Submit audit for your department?",
+      description: "You can still edit the audit until the admin closes the session.",
+      confirmLabel: "Submit audit",
+      variant: "default",
+    })) return;
     try {
       setSubmitting(true);
       await saveProgress();
@@ -1564,9 +1571,9 @@ export default function Audit() {
                                         content={<ChartTooltip formatter={(v: any, n: any) => [v, n]} />} 
                                         cursor={{ fill: 'hsl(var(--muted))', opacity: 0.1 }} 
                                       />
-                                      <Bar dataKey="Verified" radius={[4, 4, 0, 0]} fill="hsl(142, 71%, 45%)" maxBarSize={80} />
-                                      <Bar dataKey="Missing" radius={[4, 4, 0, 0]} fill="hsl(339, 90%, 51%)" maxBarSize={80} />
-                                      <Bar dataKey="Damaged" radius={[4, 4, 0, 0]} fill="hsl(31, 97%, 55%)" maxBarSize={80} />
+                                      <Bar dataKey="Verified" radius={[4, 4, 0, 0]} fill="hsl(var(--success))" maxBarSize={80} />
+                                      <Bar dataKey="Missing" radius={[4, 4, 0, 0]} fill="hsl(var(--destructive))" maxBarSize={80} />
+                                      <Bar dataKey="Damaged" radius={[4, 4, 0, 0]} fill="hsl(var(--warning))" maxBarSize={80} />
                                       <Legend />
                                     </BarChart>
                                   </ResponsiveContainer>
@@ -1607,9 +1614,9 @@ export default function Audit() {
                                       />
                                       <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }} />
                                       <Tooltip content={<ChartTooltip formatter={(v: any, n: any) => [v, n]} />} cursor={{ fill: 'hsl(var(--muted))', opacity: 0.1 }} />
-                                      <Bar dataKey="Verified" stackId="a" fill="hsl(142, 71%, 45%)" radius={[0, 0, 4, 4]} />
-                                      <Bar dataKey="Missing" stackId="a" fill="hsl(339, 90%, 51%)" radius={[0, 0, 0, 0]} />
-                                      <Bar dataKey="Damaged" stackId="a" fill="hsl(31, 97%, 55%)" radius={[4, 4, 0, 0]} />
+                                      <Bar dataKey="Verified" stackId="a" fill="hsl(var(--success))" radius={[0, 0, 4, 4]} />
+                                      <Bar dataKey="Missing" stackId="a" fill="hsl(var(--destructive))" radius={[0, 0, 0, 0]} />
+                                      <Bar dataKey="Damaged" stackId="a" fill="hsl(var(--warning))" radius={[4, 4, 0, 0]} />
                                       <Legend />
                                     </BarChart>
                                   </ResponsiveContainer>
@@ -1866,10 +1873,10 @@ export default function Audit() {
           }
         }}
       >
-        <DialogContent className="sm:max-w-lg border-none shadow-2xl bg-white/95 backdrop-blur-xl dark:bg-slate-900/95">
+        <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-xl">
-              <QrCode className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+            <DialogTitle className="flex items-center gap-2">
+              <QrCode className="h-5 w-5 text-primary" />
               Scan Asset QR
             </DialogTitle>
             <DialogDescription>
@@ -1878,16 +1885,16 @@ export default function Audit() {
           </DialogHeader>
           
           <div className="space-y-4 py-2">
-            <div className="relative aspect-square overflow-hidden rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-black shadow-inner">
+            <div className="relative aspect-square overflow-hidden rounded-2xl border-2 border-border bg-black shadow-inner">
               <video ref={videoRef} className="h-full w-full object-cover" playsInline muted />
               
               {/* Scanner Overlay Guide */}
               <div className="absolute inset-0 pointer-events-none border-[30px] border-black/30">
-                <div className="w-full h-full border-2 border-blue-500/50 relative">
-                  <div className="absolute top-0 left-0 w-4 h-4 border-t-4 border-l-4 border-blue-500 rounded-tl-sm"></div>
-                  <div className="absolute top-0 right-0 w-4 h-4 border-t-4 border-r-4 border-blue-500 rounded-tr-sm"></div>
-                  <div className="absolute bottom-0 left-0 w-4 h-4 border-b-4 border-l-4 border-blue-500 rounded-bl-sm"></div>
-                  <div className="absolute bottom-0 right-0 w-4 h-4 border-b-4 border-r-4 border-blue-500 rounded-br-sm"></div>
+                <div className="w-full h-full border-2 border-primary/50 relative">
+                  <div className="absolute top-0 left-0 w-4 h-4 border-t-4 border-l-4 border-primary rounded-tl-sm"></div>
+                  <div className="absolute top-0 right-0 w-4 h-4 border-t-4 border-r-4 border-primary rounded-tr-sm"></div>
+                  <div className="absolute bottom-0 left-0 w-4 h-4 border-b-4 border-l-4 border-primary rounded-bl-sm"></div>
+                  <div className="absolute bottom-0 right-0 w-4 h-4 border-b-4 border-r-4 border-primary rounded-br-sm"></div>
                 </div>
               </div>
               
@@ -1941,7 +1948,7 @@ export default function Audit() {
                 value={scanComment}
                 onChange={(e) => setScanComment(e.target.value)}
                 disabled={!scanAssetId || scanBusy}
-                className="resize-none bg-white dark:bg-slate-950"
+                className="resize-none bg-card"
                 rows={2}
               />
             </div>

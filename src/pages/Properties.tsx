@@ -1,3 +1,4 @@
+import { chartPalette } from "@/lib/chart-colors";
 import { usePermissions } from "@/hooks/use-permissions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -425,18 +426,9 @@ export default function Properties() {
       const t = p.type || "Other";
       map.set(t, (map.get(t) || 0) + 1);
     }
-    const paletteTypes = [
-      "hsl(221, 83%, 53%)", // Blue
-      "hsl(142, 71%, 45%)", // Green
-      "hsl(262, 83%, 58%)", // Purple
-      "hsl(31, 97%, 55%)",  // Orange
-      "hsl(339, 90%, 51%)", // Pink
-      "hsl(191, 91%, 46%)", // Cyan
-      "hsl(47, 95%, 57%)",  // Yellow
-    ];
     return Array.from(map.entries())
       .sort((a, b) => b[1] - a[1])
-      .map(([name, value], i) => ({ name, value, fill: paletteTypes[i % paletteTypes.length] }));
+      .map(([name, value], i) => ({ name, value, fill: chartPalette[i % chartPalette.length] }));
   })();
 
   const assetsByType = (() => {
@@ -446,18 +438,9 @@ export default function Properties() {
       const count = Number(p.assetCount) || 0;
       map.set(t, (map.get(t) || 0) + count);
     }
-    const paletteAssets = [
-      "hsl(191, 91%, 46%)", // Cyan
-      "hsl(339, 90%, 51%)", // Pink
-      "hsl(31, 97%, 55%)",  // Orange
-      "hsl(262, 83%, 58%)", // Purple
-      "hsl(142, 71%, 45%)", // Green
-      "hsl(221, 83%, 53%)", // Blue
-      "hsl(47, 95%, 57%)",  // Yellow
-    ];
     return Array.from(map.entries())
       .sort((a, b) => b[1] - a[1])
-      .map(([name, assets], i) => ({ name, assets, fill: paletteAssets[i % paletteAssets.length] }));
+      .map(([name, assets], i) => ({ name, assets, fill: chartPalette[i % chartPalette.length] }));
   })();
 
   const assetsByTypeSorted = useMemo(
@@ -747,8 +730,8 @@ export default function Properties() {
                   >
                     <defs>
                       <linearGradient id="barGradient" x1="0" y1="0" x2="1" y2="0">
-                        <stop offset="0%" stopColor="hsl(191, 91%, 46%)" stopOpacity={0.6} />
-                        <stop offset="100%" stopColor="hsl(191, 91%, 46%)" stopOpacity={1} />
+                        <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.6} />
+                        <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity={1} />
                       </linearGradient>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="hsl(var(--border) / 0.5)" />

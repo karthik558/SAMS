@@ -678,13 +678,13 @@ export default function QRCodes() {
         key: 'printed',
         label: 'Printed',
         value: printed,
-        fill: 'hsl(142, 71%, 45%)',
+        fill: 'hsl(var(--success))',
       },
       {
         key: 'ready',
         label: 'Ready to Print',
         value: ready,
-        fill: 'hsl(31, 97%, 55%)',
+        fill: 'hsl(var(--warning))',
       },
     ];
   }, [filteredQRCodes]);
@@ -953,7 +953,7 @@ export default function QRCodes() {
                         tickLine={false} 
                       />
                       <RechartsTooltip content={<ChartTooltip formatter={(v: any) => [v, 'Generated']} />} cursor={{ fill: 'hsl(var(--muted))', opacity: 0.2 }} />
-                      <Bar dataKey="generated" radius={[4, 4, 0, 0]} fill="hsl(221, 83%, 53%)" barSize={32}>
+                      <Bar dataKey="generated" radius={[4, 4, 0, 0]} fill="hsl(var(--primary))" barSize={32}>
                         <LabelList dataKey="generated" position="top" className="text-[10px] font-medium" fill="hsl(var(--foreground))" offset={8} />
                       </Bar>
                     </BarChart>
@@ -1299,7 +1299,7 @@ export default function QRCodes() {
 
         {/* QR Preview Dialog */}
         <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
-          <DialogContent className="sm:max-w-md overflow-hidden rounded-3xl border-0 bg-background/80 backdrop-blur-xl p-0 shadow-2xl ring-1 ring-white/10">
+          <DialogContent className="sm:max-w-md p-0 gap-0">
             <div className="relative flex flex-col items-center justify-center p-8 pb-6">
               <div className="absolute inset-0 bg-gradient-to-b from-primary/5 to-transparent" />
               

@@ -48,7 +48,6 @@ import { peekCachedUserPreferences, upsertUserPreferences } from "@/services/use
 import { hasSupabaseEnv, supabase } from "@/lib/supabaseClient";
 import { playNotificationSound } from "@/lib/sound";
 import { getAccessiblePropertyIdsForCurrentUser } from "@/services/userAccess";
-import { useSystemStatus, statusLabels } from "@/hooks/useSystemStatus";
 
 // Use a non-const assertion for dynamic injection (e.g., Newsletter)
 type NavItem = { name: string; href: string; icon: any };
@@ -113,6 +112,26 @@ const pageNameToKey: Record<string, PageKey | null> = {
   "Help Center": "help",
 } as const;
 
+function SystemsLink({ collapsed, onNavigate }: { collapsed?: boolean; onNavigate?: () => void }) {
+  return (
+    <NavLink
+      to={isDemoMode() ? "/demo/status" : "/status"}
+      onClick={onNavigate}
+      aria-label="Systems"
+      title={collapsed ? "Systems" : undefined}
+      className={({ isActive }) => cn(
+        "flex items-center gap-3 rounded-lg text-sm font-medium transition-colors",
+        collapsed ? "h-10 w-10 justify-center" : "mb-2 px-3 py-2",
+        navLinkFocus,
+        isActive ? activeNavSurface : "text-sidebar-foreground hover:bg-sidebar-accent"
+      )}
+    >
+      <Activity aria-hidden className="h-4 w-4" />
+      {!collapsed && "Systems"}
+    </NavLink>
+  );
+}
+
 interface SidebarProps {
   className?: string;
   isMobile?: boolean;
@@ -157,7 +176,7 @@ export function Sidebar({ className, isMobile, isTablet, initialCollapsed, onNav
   const allowedPropertyIdsRef = useRef<Set<string> | null>(null);
   const assetsByIdRef = useRef<Map<string, Asset> | null>(null);
   const homeHref = isDemoMode() ? "/demo" : "/";
-  const { overallStatus } = useSystemStatus();
+
   useLayoutEffect(() => {
     if (!isTablet) setTabletExpanded(false);
   }, [isTablet]);
@@ -639,23 +658,7 @@ export function Sidebar({ className, isMobile, isTablet, initialCollapsed, onNav
           ))}
         </div>
         <div className="border-t border-sidebar-border px-4 py-4">
-          <div className="mb-2.5">
-            <Link
-              to="/status"
-              onClick={onNavigate}
-              className="flex items-center justify-between rounded-xl border border-sidebar-border/70 bg-sidebar-accent/25 px-3 py-2 text-xs font-medium text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground transition-all"
-            >
-              <div className="flex items-center gap-2">
-                <div className={cn("h-2 w-2 rounded-full animate-pulse", 
-                  overallStatus === 'operational' ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" : 
-                  overallStatus === 'degraded' ? "bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.5)]" : 
-                  overallStatus === 'outage' ? "bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.5)]" : "bg-slate-400"
-                )} />
-                <span>{overallStatus === "unknown" ? "Checks unavailable" : `System ${statusLabels[overallStatus]}`}</span>
-              </div>
-              <ChevronRight className="h-3.5 w-3.5 text-sidebar-foreground/40" />
-            </Link>
-          </div>
+          <SystemsLink onNavigate={onNavigate} />
           <div className="flex items-center gap-2 mb-2">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -870,13 +873,7 @@ export function Sidebar({ className, isMobile, isTablet, initialCollapsed, onNav
         <div className={cn("p-4", collapsed ? "flex flex-col items-center gap-3" : "")}>
           {collapsed ? (
             <>
-              <Link to="/status" className="flex h-9 w-9 items-center justify-center rounded-xl bg-sidebar-accent/25 border border-sidebar-border/70 hover:bg-sidebar-accent transition-colors" title={`System ${overallStatus}`}>
-                <div className={cn("h-2.5 w-2.5 rounded-full animate-pulse", 
-                  overallStatus === 'operational' ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" : 
-                  overallStatus === 'degraded' ? "bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.5)]" : 
-                  overallStatus === 'outage' ? "bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.5)]" : "bg-slate-400"
-                )} />
-              </Link>
+              <SystemsLink collapsed />
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -922,22 +919,7 @@ export function Sidebar({ className, isMobile, isTablet, initialCollapsed, onNav
             </>
           ) : (
             <>
-              <div className="mb-2.5">
-                <Link
-                  to="/status"
-                  className="flex items-center justify-between rounded-xl border border-sidebar-border/70 bg-sidebar-accent/25 px-3 py-2 text-xs font-medium text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground transition-all"
-                >
-                  <div className="flex items-center gap-2">
-                    <div className={cn("h-2 w-2 rounded-full animate-pulse", 
-                      overallStatus === 'operational' ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" : 
-                      overallStatus === 'degraded' ? "bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.5)]" : 
-                      overallStatus === 'outage' ? "bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.5)]" : "bg-slate-400"
-                    )} />
-                    <span>{overallStatus === "unknown" ? "Checks unavailable" : `System ${statusLabels[overallStatus]}`}</span>
-                  </div>
-                  <ChevronRight className="h-3.5 w-3.5 text-sidebar-foreground/40" />
-                </Link>
-              </div>
+              <SystemsLink />
 
               <div className="flex items-stretch gap-2">
                 <DropdownMenu>

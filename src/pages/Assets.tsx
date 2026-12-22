@@ -1,6 +1,6 @@
 import { usePermissions } from "@/hooks/use-permissions";
 import { useEffect, useMemo, useState, useCallback, Fragment } from "react";
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { isDemoMode } from "@/lib/demo";
 import { cn } from "@/lib/utils";
 import { PageSkeleton, TableSkeleton } from "@/components/ui/page-skeletons";
@@ -33,8 +33,8 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronDown,
-  Maximize2,
-  Minimize2,
+  X,
+  Upload,
   Copy,
   Download,
   Printer,
@@ -161,15 +161,16 @@ const mockAssets = [
 export default function Assets() {
   const confirm = useConfirm();
   const isSupabase = hasSupabaseEnv;
-  const searchParams = useMemo(() => new URLSearchParams(window.location.search), []);
-  const [showAddForm, setShowAddForm] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const creatingAsset = searchParams.get("new") === "1";
   const [showBulkImport, setShowBulkImport] = useState(false);
-  const [isExpanded, setIsExpanded] = useState(false);
-  const [showQRGenerator, setShowQRGenerator] = useState(false);
+  const [qrAsset, setQrAsset] = useState<any>(null);
   const [selectedAsset, setSelectedAsset] = useState<any>(null);
   const [duplicateSeed, setDuplicateSeed] = useState<any>(null);
   const [compareOpen, setCompareOpen] = useState(false);
   const [formDirty, setFormDirty] = useState(false);
+  const access = usePermissions();
+  const showAssetForm = (creatingAsset && access.can("assets", "create")) || Boolean(selectedAsset || duplicateSeed);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState(() => String(readCatalogueView()?.searchTerm || ""));
   const [filterType, setFilterType] = useState(() => String(readCatalogueView()?.filterType || "all"));
@@ -344,10 +345,23 @@ export default function Assets() {
     }
   }, [visiblePropertyOptions]);
 
-  // Open Add form if navigated with ?new=1
   useEffect(() => {
-    if (searchParams.get("new") === "1") setShowAddForm(true);
-  }, [searchParams]);
+    if (!showAssetForm) {
+      setFormDirty(false);
+      return;
+    }
+    document.getElementById("app-main")?.scrollTo({ top: 0, behavior: "instant" });
+  }, [showAssetForm]);
+
+  useEffect(() => {
+    if (!formDirty || !showAssetForm) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = true;
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [formDirty, showAssetForm]);
 
   useEffect(() => {
     (async () => {
@@ -382,7 +396,6 @@ export default function Assets() {
     })();
   }, []);
 
-  const access = usePermissions();
   const canEditPage = access.can("assets", "edit");
   // Simple UI loading flag
   const [loadingUI, setLoadingUI] = useState(true);
@@ -744,7 +757,7 @@ export default function Assets() {
   };
 
   const handleAddAsset = async (assetData: any): Promise<boolean> => {
-  const canCreate = access.can("assets", selectedAsset ? "edit" : "create");
+    const canCreate = access.can("assets", selectedAsset ? "edit" : "create");
     if (!canCreate) {
       toast.error("You don't have permission to create assets");
       return false;
@@ -853,7 +866,7 @@ export default function Assets() {
         ]));
         await logActivity("asset_created", `Asset ${assetData.itemName} created (local)`, "Local");
       }
-      setShowAddForm(false);
+      resetAssetForm();
       return true;
     } catch (e: any) {
       console.error(e);
@@ -905,7 +918,7 @@ export default function Assets() {
     expiryDate: a.expiryDate || "",
   }));
 
-  if (loadingUI && isSupabase && !isDemoMode()) {
+  if ((loadingUI && isSupabase && !isDemoMode()) || (creatingAsset && access.isLoading)) {
     return <PageSkeleton />;
   }
 
@@ -913,14 +926,11 @@ export default function Assets() {
     if (!access.can("assets", "create")) return;
     setSelectedAsset(null);
     setDuplicateSeed(mapAssetToForm(asset, true));
-    setShowAddForm(true);
   };
 
   const handleEditAsset = (asset: any) => {
-    const pid = getAssetPropertyId(asset);
     if (!canEditPage) return;
     setSelectedAsset(asset);
-    setShowAddForm(true);
   };
 
   const handleDeleteAsset = async (assetId: string) => {
@@ -976,8 +986,7 @@ export default function Assets() {
     if (qty > 1) {
       toast.info(`Generating a single QR for this item (quantity: ${qty}).`);
     }
-    setSelectedAsset(asset);
-    setShowQRGenerator(true);
+    setQrAsset(asset);
   };
 
   // Resolve property id for an asset (supports demo where only name is present)
@@ -1118,6 +1127,24 @@ export default function Assets() {
   ].filter(Boolean) as FilterChip[];
   const catalogueHasFilters = catalogueChips.length > 0;
 
+  const openNewAsset = () => {
+    if (!access.can("assets", "create")) return;
+    const params = new URLSearchParams(searchParams);
+    params.set("new", "1");
+    setSearchParams(params);
+  };
+
+  const resetAssetForm = () => {
+    setSelectedAsset(null);
+    setDuplicateSeed(null);
+    setFormDirty(false);
+    if (creatingAsset) {
+      const params = new URLSearchParams(searchParams);
+      params.delete("new");
+      setSearchParams(params, { replace: true });
+    }
+  };
+
   const closeAssetForm = async () => {
     if (formDirty) {
       const ok = await confirm({
@@ -1127,9 +1154,7 @@ export default function Assets() {
       });
       if (!ok) return;
     }
-    setShowAddForm(false);
-    setDuplicateSeed(null);
-    setFormDirty(false);
+    resetAssetForm();
   };
 
   return (
@@ -1161,19 +1186,19 @@ export default function Assets() {
           }}
         />
 
-        <Dialog open={showQRGenerator} onOpenChange={setShowQRGenerator}>
+        <Dialog open={Boolean(qrAsset)} onOpenChange={(open) => { if (!open) setQrAsset(null); }}>
           <DialogContent className="sm:max-w-[600px]">
             <DialogHeader>
               <DialogTitle>Generate QR Code</DialogTitle>
               <DialogDescription>
-                Generate a QR code for {selectedAsset?.name} ({selectedAsset?.id})
+                Generate a QR code for {qrAsset?.name} ({qrAsset?.id})
               </DialogDescription>
             </DialogHeader>
-            {selectedAsset && (
+            {qrAsset && (
               <QRCodeGenerator
-                assetId={selectedAsset.id}
-                assetName={selectedAsset.name}
-                propertyName={selectedAsset.property}
+                assetId={qrAsset.id}
+                assetName={qrAsset.name}
+                propertyName={qrAsset.property}
                 onGenerated={(qrCodeUrl) => {
                   console.log("QR Code generated:", qrCodeUrl);
                   toast.success("QR Code generated");
@@ -1183,8 +1208,8 @@ export default function Assets() {
                       const id = `QR-${Math.floor(Math.random()*900+100)}`;
                       const payload: SbQRCode = {
                         id,
-                        assetId: selectedAsset.id,
-                        property: selectedAsset.property,
+                        assetId: qrAsset.id,
+                        property: qrAsset.property,
                         generatedDate: new Date().toISOString().slice(0,10),
                         status: "Generated",
                         printed: false,
@@ -1193,7 +1218,7 @@ export default function Assets() {
                       if (hasSupabaseEnv) {
                         await createQRCode(payload);
                       }
-                      await logActivity("qr_generated", `QR generated for ${selectedAsset.name} (${selectedAsset.id})`);
+                      await logActivity("qr_generated", `QR generated for ${qrAsset.name} (${qrAsset.id})`);
                     } catch (e) {
                       console.error(e);
                     }
@@ -1203,6 +1228,38 @@ export default function Assets() {
             )}
           </DialogContent>
         </Dialog>
+        {showAssetForm ? (
+          <section aria-labelledby="asset-editor-title" className="mx-auto max-w-6xl space-y-5">
+            <header className="flex items-center justify-between gap-3">
+              <div>
+                <h1 id="asset-editor-title" className="heading-xl">
+                  {selectedAsset ? "Edit Asset" : duplicateSeed ? "Duplicate Asset" : "Add New Asset"}
+                </h1>
+                <p className="mt-1 text-sm text-muted-foreground">Fields marked * are required.</p>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                {!selectedAsset && access.can("asset_import") && (
+                  <Button variant="outline" onClick={() => setShowBulkImport(true)} aria-label="Bulk Import" className="px-3 sm:px-4">
+                    <Upload aria-hidden />
+                    <span className="hidden sm:inline">Bulk Import</span>
+                  </Button>
+                )}
+                <Button variant="outline" size="icon" aria-label="Close asset form" onClick={closeAssetForm}>
+                  <X aria-hidden />
+                </Button>
+              </div>
+            </header>
+            <AssetForm
+              key={selectedAsset?.id || (duplicateSeed ? "duplicate" : "new")}
+              onSubmit={handleAddAsset}
+              onDirtyChange={setFormDirty}
+              initialData={initialFormData}
+              onCancel={closeAssetForm}
+              submitLabel={selectedAsset ? "Update Asset" : "Save Asset"}
+            />
+          </section>
+        ) : (
+          <Fragment>
         {/* Header with breadcrumbs */}
         <Breadcrumbs items={[{ label: "Dashboard", to: "/" }, { label: "Assets" }]} />
         
@@ -1232,7 +1289,7 @@ export default function Assets() {
                 visible={prefs.visibleCols}
                 onChange={prefs.setVisibleCols}
               />
-              <Button aria-label="Add Asset" onClick={() => setShowAddForm(true)} disabled={!access.can("assets", "create")}>
+              <Button aria-label="Add Asset" onClick={openNewAsset} disabled={!access.can("assets", "create")}>
                 <Plus />
                 Add Asset
               </Button>
@@ -1572,7 +1629,7 @@ export default function Assets() {
                 icon={Package}
                 title={catalogueHasFilters || assets.length > 0 ? "No assets in this view" : "Add your first asset"}
                 description={catalogueHasFilters || assets.length > 0 ? "Adjust the filters or add an asset to fill the catalogue." : "Create an asset, then print a label so it can be scanned in the field."}
-                action={!catalogueHasFilters && assets.length === 0 ? <Button size="sm" onClick={() => setShowAddForm(true)}>Add asset</Button> : catalogueHasFilters ? <Button size="sm" variant="outline" onClick={clearCatalogueFilters}>Clear filters</Button> : undefined}
+                action={!catalogueHasFilters && assets.length === 0 ? <Button size="sm" onClick={openNewAsset}>Add asset</Button> : catalogueHasFilters ? <Button size="sm" variant="outline" onClick={clearCatalogueFilters}>Clear filters</Button> : undefined}
               />
             ) : null}
             <div className={cn("cq-narrow-only space-y-3 p-4", groupedRows.length === 0 && "hidden")}>
@@ -2091,10 +2148,12 @@ export default function Assets() {
       </Card>
 
           {/* Export modal */}
-          {exportOpen && (
-            <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={() => setExportOpen(false)}>
-              <div className="bg-background border rounded-lg w-full max-w-md p-4" onClick={(e) => e.stopPropagation()}>
-                <h3 className="text-lg font-semibold mb-2">Export QR Sheet</h3>
+          <Dialog open={exportOpen} onOpenChange={setExportOpen}>
+            <DialogContent className="max-w-md">
+              <DialogHeader>
+                <DialogTitle>Export QR Sheet</DialogTitle>
+                <DialogDescription>Choose a file format and print layout.</DialogDescription>
+              </DialogHeader>
                 <div className="space-y-3">
                   <div>
                     <label className="text-sm font-medium">Format</label>
@@ -2304,55 +2363,10 @@ export default function Assets() {
                     </Button>
                   </div>
                 </div>
-              </div>
-            </div>
-          )}
-    <Dialog open={showAddForm} onOpenChange={(open) => { if (open) { setShowAddForm(true); setFormDirty(false); } else { void closeAssetForm(); } }}>
-      <DialogContent className={cn(
-        "overflow-y-auto transition-all duration-200",
-        isExpanded 
-          ? "w-full h-full max-w-none max-h-none rounded-none p-4 sm:w-[95vw] sm:max-w-[95vw] sm:h-[95vh] sm:max-h-[95vh] sm:rounded-lg sm:p-6" 
-          : "max-w-4xl max-h-[90vh]"
-      )}>
-        <DialogHeader className="flex flex-row items-start justify-between space-y-0 pr-8 text-left">
-          <div className="space-y-1.5">
-            <DialogTitle>{selectedAsset ? "Edit Asset" : duplicateSeed ? "Duplicate Asset" : "Add New Asset"}</DialogTitle>
-            <DialogDescription>
-              {selectedAsset ? "Update the details of this asset." : duplicateSeed ? "Review the copied details, then save it as a new asset." : "Fill in the details to create a new asset."}
-            </DialogDescription>
-          </div>
-          <div className="flex items-center gap-2">
-            {!selectedAsset && (
-              <Button 
-                variant="outline" 
-                size="sm" 
-                onClick={() => { setShowAddForm(false); setShowBulkImport(true); }}
-                className="hidden sm:flex"
-              >
-                Bulk Import
-              </Button>
-            )}
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 shrink-0 hidden sm:flex"
-              onClick={() => setIsExpanded(!isExpanded)}
-              title={isExpanded ? "Collapse" : "Expand"}
-            >
-              {isExpanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
-            </Button>
-          </div>
-        </DialogHeader>
-        <AssetForm
-          key={selectedAsset?.id || (duplicateSeed ? "duplicate" : "new")}
-          mode="modal"
-          onSubmit={handleAddAsset}
-          onDirtyChange={setFormDirty}
-          initialData={initialFormData}
-          onCancel={() => { void closeAssetForm(); }}
-        />
-      </DialogContent>
-    </Dialog>
+            </DialogContent>
+          </Dialog>
+          </Fragment>
+        )}
     <AssetCompareDialog
       open={compareOpen}
       onOpenChange={setCompareOpen}

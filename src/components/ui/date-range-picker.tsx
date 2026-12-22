@@ -39,12 +39,12 @@ export function DateRangePicker({ value, onChange, placeholder = "Pick a date ra
           <Button
             variant="outline"
             className={cn(
-              "h-10 w-full min-w-0 justify-start gap-2 overflow-hidden px-3 font-normal",
+              "h-10 w-full min-w-0 justify-start gap-2 overflow-hidden px-3 font-semibold",
               (!from && !to) && "text-muted-foreground"
             )}
           >
-            <CalendarIcon className="h-4 w-4 shrink-0" />
-            <span className="min-w-0 flex-1 truncate text-left">{label}</span>
+            <CalendarIcon className="h-4 w-4 shrink-0 text-primary" />
+            <span title={label} className="min-w-0 flex-1 truncate text-left">{label}</span>
           </Button>
         </PopoverTrigger>
         <PopoverContent
@@ -57,7 +57,7 @@ export function DateRangePicker({ value, onChange, placeholder = "Pick a date ra
           <div className="flex min-w-0 max-w-full flex-col">
             <div className="flex min-w-0 gap-1 overflow-x-auto border-b border-border/50 p-2">
               {presets.map(p => (
-                <Button key={p.label} variant="ghost" size="sm" className="h-7 px-2 text-xs font-normal" onClick={() => onChange?.(p.range())}>{p.label}</Button>
+                <Button key={p.label} variant="ghost" size="sm" className="h-7 px-2 text-xs font-semibold" onClick={() => onChange?.(p.range())}>{p.label}</Button>
               ))}
               <Button variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={() => onChange?.({ from: undefined, to: undefined })}>Clear</Button>
             </div>
